@@ -4,8 +4,11 @@ SofarRTU2TCP is built from [AlphaRTU2TCP](https://github.com/dxoverdy/AlphaRTU2T
 shared code becomes a PlatformIO library used by both, the files below are **copies kept identical**:
 a fix in either repo is carried across to the other.  `tools/shared-diff.sh` shows any that differ.
 
-Copied from AlphaRTU2TCP at commit `1266f76` (2026-12-21), plus the `PRODUCT_NAME` change to NetLog
-made in both.
+Copied from AlphaRTU2TCP at commit `1266f76` (2026-12-21), plus changes made in both since:
+- NetLog: `PRODUCT_NAME` from config.h.
+- ModbusRtu (2026-12-21): replies to functions 0x01-0x04 are sized by their byte count (only 0x03
+  before), plus any manufacturer codes a project lists in `RTU_BYTE_COUNTED_VENDOR_FUNCTIONS`
+  (config.h) - Sofar's 0x42 and 0x49 here; none in AlphaRTU2TCP, which is unaffected.
 
 ## Identical in both (keep them that way)
 
@@ -18,7 +21,6 @@ made in both.
 | `src/Net.cpp/.h` | WiFi chosen on the panel / web panel, trial join with fallback, the built-in network as a permanent fallback, live rename, OTA |
 | `src/NetLog.cpp/.h` | The log on port 23 (history, then live) |
 | `src/TimeZones.cpp/.h` | Zone names and POSIX rules |
-| `src/EthBridge.cpp/.h` | W5500 bridge with DHCP and NAT (off here: `ENABLE_ETHERNET_BRIDGE = false`) |
 | `scripts/ota_auth.py` | Passes the OTA password to the uploader |
 | `LICENSE.txt` | GPL-3.0 |
 
@@ -26,16 +28,22 @@ made in both.
 
 | File | What changed |
 |---|---|
-| `src/Bus.cpp/.h` | Was `AlphaBus`: AlphaESS's "power set" refresh removed; health check is `HEALTH_CHECK_REGISTER` |
-| `src/ModbusTcp.cpp/.h` | Gateway unchanged; its native-TCP probe reads `HEALTH_CHECK_REGISTER` |
-| `src/WebPanel.cpp/.h` | AlphaESS settings removed; the CT relay and the provisional snapshot added |
-| `src/Ui.cpp/.h` | The framework (screens, menus, editors, text editor, WiFi, connections) kept; every AlphaESS menu removed |
-| `src/Settings.cpp/.h`, `src/main.cpp` | Sofar's settings (NVS namespace `s2t`), no AlphaESS clock sync |
-| `include/config.h`, `include/pins.h` | Sofar defaults (slave 0x01, writes off); `PIN_CT_RELAY` |
+| `src/Bus.cpp/.h` | Was `AlphaBus`: AlphaESS's "power set" refresh and the relay to an inverter's own Modbus TCP removed; health check is `HEALTH_CHECK_REGISTER`; function 04 reads; `command()` for Sofar's 0x42/0x49 |
+| `src/ModbusTcp.cpp/.h` | Gateway only (no forwarding to an inverter's own server); function 04 passed through; writes only to 0x1200-0x1215; the box's control registers at 0xA000 |
+| `src/WebPanel.cpp/.h` | AlphaESS settings removed; the CT relay, the readings and battery control in `/api/status` |
+| `src/Ui.cpp/.h` | The framework (screens, menus, editors, text editor, WiFi) kept; every AlphaESS menu and Connections removed; the Battery menu and page added |
+| `src/Settings.cpp/.h`, `src/main.cpp` | Sofar's settings (NVS namespace `s2t`), no AlphaESS clock sync; battery control and the four periods |
+| `include/config.h`, `include/pins.h` | Sofar defaults (slave 0x01, writes off); no W5500; `PIN_CT_RELAY` on GPIO4 (the W5500's INT pin in AlphaRTU2TCP) |
 | `tools/panel-sim/` | Stubs and tour for the Sofar menus |
-| `docs/make_pinouts.py` | **Not adapted yet** - still draws AlphaRTU2TCP's DB9 power and W5500 wiring |
+
+## Left out on purpose
+The W5500 Ethernet bridge (`src/EthBridge.cpp/.h`), forwarding to an inverter's own Modbus TCP
+server, and AlphaRTU2TCP's pinout/wiring diagram script: the ME3000SP has no LAN port (removed
+2026-12-21).
 
 ## New here
 
-`src/Inverter.cpp/.h` (Sofar: read-only, provisional), `src/CtRelay.cpp/.h`, `legacy/` (the old
-Sofar2mqtt sketches, credentials redacted).
+`src/Inverter.cpp/.h` (the readings snapshot), `src/Sofar.h` (registers and commands),
+`src/Control.cpp/.h` (battery control and the schedule), `src/CtRelay.cpp/.h`, `tools/control-test/`,
+`tools/sofar_dump.py`, `docs/REGISTERS.md`, `docs/CONTROL.md`, `referencematerial/`, `legacy/` (the
+old Sofar2mqtt sketches, credentials redacted).

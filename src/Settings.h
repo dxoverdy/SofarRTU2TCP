@@ -7,11 +7,28 @@ Settings.h - user preferences stored in the ESP32's flash (NVS), edited from the
 #include "config.h"
 #include "TimeZones.h"
 
+// One battery period: a daily window (local time) when the box charges or discharges.
+//   Charge:    charge at `watts` until the battery reaches `soc`%, then hold it (standby: the house
+//              runs from the grid, the battery doesn't discharge) until the window ends.
+//   Discharge: discharge at `watts` until the battery is down to `soc`%, then hold it there.
+// The window is [start, end); it may cross midnight; start == end means never.
+struct Period
+{
+	bool enabled = false;
+	uint16_t start = 0;			// Minutes since midnight
+	uint16_t end = 0;
+	uint16_t watts = 0;			// 0-CONTROL_MAX_WATTS
+	uint8_t soc = 100;			// Charge: stop at.  Discharge: stop at (floor).
+};
+
+constexpr uint8_t PERIODS = 2;	// Of each kind
+
 struct Settings
 {
 	uint16_t screenTimeoutSeconds = 120;	// 0 = never sleep
 	char timeZone[timezones::NAME_SIZE] = CLOCK_TIMEZONE;	// A name from TimeZones.cpp (for the coming schedule)
-	bool ctRelay = false;				// The CT-switching relay (PIN_CT_RELAY), from the old Sofar2mqtt
+	bool relayFitted = false;			// This box has the house relay (PIN_CT_RELAY).  The garage box doesn't.
+	bool ctRelay = false;				// The relay: on = the house fed from the garage, its CT cut
 
 	// WiFi, set from the panel or web panel (Net.cpp).  An empty SSID means the network built in
 	// from secrets.h.  Only written once a new network has been joined successfully.
@@ -19,12 +36,22 @@ struct Settings
 	char wifiSsid[33] = "";
 	char wifiPassword[65] = "";
 
-	// Connections (defaults from config.h).  Ethernet and Modbus TCP mode apply after a restart;
-	// cloud and writes apply straight away.
-	bool ethernet = ENABLE_ETHERNET_BRIDGE;		// Run the W5500 bridge at all
-	bool cloud = true;							// Let the inverter out to the internet (NAT)
-	uint8_t modbusTcpMode = static_cast<uint8_t>(MODBUS_TCP_MODE);	// ModbusTcpMode
+	// Pass Modbus TCP writes on to the inverter (0x1200-0x1215 only - config.h).  Applies at once.
 	bool modbusTcpWrites = MODBUS_TCP_ALLOW_WRITES;
+
+	// Battery control (Control.h).  Off: the box sends the inverter nothing.
+	bool control = false;
+	// Box-wide limits (the ME3000SP keeps no charge ceiling the box can use, so the box keeps them):
+	// nothing the box asks for charges above maxSoc or discharges below minSoc, and in Auto it
+	// stops the inverter going past them (Control.h, "guard").
+	uint8_t maxSoc = 100;
+	uint8_t minSoc = 10;
+	uint8_t floorAction = 0;		// At a discharge floor: 0 hold in standby, 1 back to Auto (guarded)
+	bool relayStandby = true;		// CT relay on = battery standby, off = back to the schedule (old sketch)
+	// Economy 7 as the old Node-RED flow did it (00:35-07:25, 2000 W, to 100%), widened to the
+	// 00:30-07:30 window.  The others start off.
+	Period charge[PERIODS] = { { true, 30, 450, 2000, 100 }, { false, 13 * 60, 16 * 60, 2000, 100 } };
+	Period discharge[PERIODS] = { { false, 16 * 60, 19 * 60, 3000, 20 }, { false, 19 * 60, 22 * 60, 3000, 20 } };
 };
 
 namespace settings
@@ -33,4 +60,5 @@ namespace settings
 	Settings& get();
 	void save();		// Validates, then writes anything that changed
 	bool validDeviceName(const char* name);	// Usable as a hostname
+	void validatePeriod(Period& p);			// Clamp to the allowed ranges
 }

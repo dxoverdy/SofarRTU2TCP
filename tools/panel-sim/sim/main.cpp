@@ -9,6 +9,7 @@ screen as a frame (PGM) plus an index line: file, how long to show it (ms), stil
 
 #include "Sim.h"
 #include "Settings.h"
+#include "Control.h"
 #include "Inverter.h"
 #include "Ui.h"
 
@@ -42,6 +43,7 @@ namespace
 		for (uint32_t t = 0; t < ms; t += 10)
 		{
 			sim::nowMs += 10;
+			control::loop();
 			ui::loop();
 		}
 	}
@@ -100,12 +102,15 @@ int main(int argc, char** argv)
 	sim::nowMs = ((3 * 24 + 4) * 3600 + 32 * 60) * 1000UL + 1;
 	sim::setStart(sim::nowMs);
 	settings::begin();
+	settings::get().relayFitted = true;		// The house box
 	inverter::begin();
+	control::begin();
 	ui::begin(false);
 	tick(600);
 
-	// 1. Status pages (PROVISIONAL figures until the register survey)
-	snap("Overview (provisional figures)", 2500, "overview");
+	// 1. Status pages
+	snap("Overview: + charging / + exporting", 2500, "overview");
+	press(Key::right); snap("RIGHT: Battery page (control off)", 2000);
 	press(Key::right); snap("RIGHT: Network page", 2000, "network");
 	press(Key::right); snap("RIGHT: System page", 2000, "system");
 	press(Key::right);
@@ -113,22 +118,44 @@ int main(int argc, char** argv)
 	// 2. The menu
 	press(Key::set); snap("SET: the menu", 2000, "menu");
 
-	// 3. WiFi
-	press(Key::down); press(Key::set); snap("WiFi: name, network, password", 2200, "wifi");
-	press(Key::set); snap("WiFi status", 1600);
-	press(Key::back); press(Key::down); press(Key::down); pressShowingBusy(Key::set, "WiFi");
-	snap("Networks in range", 2000, "wifi-networks");
-	press(Key::back); press(Key::up); press(Key::set); snap("Device name: the text editor", 1600, "text-editor");
-	press(Key::right); press(Key::up); snap("UP adds a character", 1200);
+	// 3. Battery: control on, a period, the manual override, limits, the CT relay, status
+	press(Key::set); snap("Battery: control and the schedule", 2500, "battery");
+	press(Key::set); press(Key::up); snap("Control: On", 1200);
+	press(Key::set); snap("Reminder: Passive mode first", 2500, "battery-control-on");
+	press(Key::set); tick(1500); snap("Control on", 1500);
+	presses(Key::down, 2); press(Key::set); snap("Charge 1: Economy 7", 2500, "battery-period");
+	press(Key::back); press(Key::up); press(Key::set); snap("Now: override the schedule", 2200, "battery-now");
+	press(Key::back);
+	presses(Key::down, 5); press(Key::set); snap("Limits: ceiling, floor, at the floor", 2500, "battery-limits");
+	press(Key::back);
+	press(Key::down); press(Key::set); snap("Relay: house or fed from garage", 2500, "battery-relay");
+	press(Key::back);
+	press(Key::down); press(Key::set); tick(1000); snap("Status: asking, why, reply", 2500, "battery-status");
+	press(Key::back); press(Key::back);
+
+	// 4. WiFi (as AlphaRTU2TCP's tour)
+	press(Key::down); press(Key::set); snap("WiFi: change networks", 1800, "wifi-menu");
+	press(Key::set); snap("Status: in use, IP, name", 1800, "wifi-status");
+	press(Key::left);
+	press(Key::down); press(Key::set); snap("Name: the device name", 1000);
+	presses(Key::left, 4); snap("LEFT/RIGHT move, UP/DOWN change", 1600, "wifi-name");
+	press(Key::back);
+	press(Key::down); pressShowingBusy(Key::set, "Network: scans");
+	snap("Networks, strongest first", 2000, "wifi-networks");
+	press(Key::down); press(Key::set); snap("Secured: asks for the password", 1400);
+	presses(Key::up, 3); snap("Type it with the keys", 900);
+	press(Key::right); presses(Key::up, 5); snap("Type it with the keys", 1200, "wifi-password");
+	press(Key::set); snap("SET keeps it", 1000);
+	presses(Key::down, 2); press(Key::set); snap("Connect: confirm first", 2000, "wifi-connect");
+	press(Key::set); tick(2000); snap("Tries for 25s, else goes back", 1400);
+	tick(5000); snap("Joined: now it's saved", 2000, "wifi-joined");
 	press(Key::back); press(Key::left);
 
-	// 4. The box's own settings: the CT relay
-	press(Key::down); press(Key::set); snap("SofarRTU2TCP: CT relay, screen", 2000, "device");
-	press(Key::set); snap("CT relay", 1000);
-	press(Key::up); snap("On", 900);
-	press(Key::set); snap("Saved, relay switched", 1600);
+	// 5. The box's own settings, home
+	press(Key::down); press(Key::set); snap("SofarRTU2TCP: relay fitted, TCP writes", 2000, "device");
 	press(Key::left); press(Key::left);
-	tick(500); snap("Home", 2000);
+	press(Key::right); tick(500); snap("Battery page: control on", 2000, "battery-page");
+	press(Key::left); tick(500); snap("Home", 2000);
 
 	fclose(indexFile);
 	fprintf(stderr, "%d frames in %s\n", frameCount, outDir.c_str());

@@ -10,8 +10,9 @@ Screen kinds:
 	result   - a short message that times out back to where it came from
 	page     - live pages with their own drawing: active dispatch, faults, clock, help text
 
-Inverter settings (time of use) are read into a working copy when their menu opens, edited
-there, then written back as one block and read back to prove they stuck.
+Battery: control on/off, a manual override, and the four periods of the built-in schedule
+(Control.h).  These are the box's own settings, kept in its flash; nothing is written to the
+inverter's settings.
 */
 #include "Ui.h"
 
@@ -19,10 +20,10 @@ there, then written back as one block and read back to prove they stuck.
 
 #include "config.h"
 #include "Bus.h"
+#include "Control.h"
 #include "Buttons.h"
 #include "CtRelay.h"
 #include "Display.h"
-#include "EthBridge.h"
 #include "Inverter.h"
 #include "Log.h"
 #include "ModbusTcp.h"
@@ -45,8 +46,7 @@ namespace
 	bool blink = false;
 
 	// Header: title on the left; flags on the right:
-	//   * alive   R inverter answering on RS485   W WiFi   E Ethernet link
-	//   G gateway (answering Modbus TCP ourselves) / N forwarding to the inverter's own server
+	//   * alive   R inverter answering on RS485   W WiFi   G Modbus TCP gateway listening
 	//   digit: Modbus TCP clients connected
 	void drawHeader(const char* title)
 	{
@@ -58,11 +58,10 @@ namespace
 		const modbustcp::State st = modbustcp::state();
 		const uint8_t clients = modbustcp::clientCount();
 		char flags[8];
-		snprintf(flags, sizeof(flags), "%c%c%c%c%c%c", blink ? '*' : ' ', inverter::online() ? 'R' : ' ',
-				 net::wifiConnected() ? 'W' : ' ', bridge::linkUp() ? 'E' : ' ',
-				 st == modbustcp::State::forwarded ? 'N' : st == modbustcp::State::gateway ? 'G' : ' ',
+		snprintf(flags, sizeof(flags), "%c%c%c%c%c", blink ? '*' : ' ', inverter::online() ? 'R' : ' ',
+				 net::wifiConnected() ? 'W' : ' ', st == modbustcp::State::gateway ? 'G' : ' ',
 				 clients ? static_cast<char>('0' + (clients > 9 ? 9 : clients)) : ' ');
-		g().setCursor(display::WIDTH - 6 * 6, 0);
+		g().setCursor(display::WIDTH - 5 * 6, 0);
 		g().print(flags);
 		g().drawFastHLine(0, 9, display::WIDTH, SH110X_WHITE);
 	}
@@ -126,7 +125,7 @@ namespace
 	// Screen stack
 	// ==========================================================================================
 	enum class Kind : uint8_t { status, menu, edit, confirm, result, page, text };
-	enum class PageId : uint8_t { none, wifiStatus, wifiJoin };
+	enum class PageId : uint8_t { none, wifiStatus, wifiJoin, battery };
 
 	struct Menu;
 
@@ -442,10 +441,10 @@ namespace
 	// ==========================================================================================
 	// Status pages
 	// ==========================================================================================
-	const char* const PAGE_TITLES[] = { "Overview", "Network", "System" };
-	constexpr uint8_t PAGE_COUNT = 3;
+	const char* const PAGE_TITLES[] = { "Overview", "Battery", "Network", "System" };
+	constexpr uint8_t PAGE_COUNT = 4;
 
-	// PROVISIONAL figures (registers and scaling from the old Sofar2mqtt - see Inverter.h).
+	// Battery + charging / - discharging; grid + exporting / - importing (docs/REGISTERS.md).
 	void drawOverview()
 	{
 		const inverter::Snapshot& s = inverter::snapshot();
@@ -477,6 +476,40 @@ namespace
 		drawRow(4, line, right);
 	}
 
+	void drawBattery()
+	{
+		char right[COLS + 1], line[48];
+		control::describe(right, sizeof(right));
+		drawRow(0, "Asking", right);
+		if (!control::enabled())
+		{
+			drawRow(1, "Control is off: the");
+			drawRow(2, "box sends nothing");
+			drawRow(3, "Menu > Battery");
+			return;
+		}
+		const control::Status& st = control::status();
+		const control::Guard guard = control::guard();
+		if (guard != control::Guard::none) snprintf(right, sizeof(right), "%s", control::guardName(guard));
+		else snprintf(right, sizeof(right), "%s%s", control::reasonName(st.reason), st.held ? " held" : "");
+		drawRow(1, "Why", right);
+		control::replyShort(line, sizeof(line));
+		drawRow(2, "Reply", line);
+		if (control::clockValid())
+		{
+			// The schedule's time, with its zone ("00:30 UTC"): periods are in this zone.
+			const time_t t = time(nullptr);
+			struct tm local;
+			localtime_r(&t, &local);
+			strftime(right, sizeof(right), "%H:%M %Z", &local);
+		}
+		else snprintf(right, sizeof(right), "not set");
+		drawRow(3, "Clock", right);
+		if (st.heartbeatFailures == 0) snprintf(right, sizeof(right), "%lu ok", static_cast<unsigned long>(st.heartbeats));
+		else snprintf(right, sizeof(right), "%lu/%lu bad", static_cast<unsigned long>(st.heartbeatFailures), static_cast<unsigned long>(st.heartbeats));
+		drawRow(4, "Heartbeat", right);
+	}
+
 	void drawNetwork()
 	{
 		char right[24];
@@ -491,11 +524,9 @@ namespace
 			drawRow(0, "WiFi", "connecting");
 		}
 		snprintf(right, sizeof(right), "%u client%s", modbustcp::clientCount(), modbustcp::clientCount() == 1 ? "" : "s");
-		drawRow(2, "TCP 502", modbustcp::state() == modbustcp::State::gateway ? right : modbustcp::stateName());
-		const IPAddress client = bridge::clientIp();
-		drawRow(3, "Inverter", !bridge::started() ? "no Ethernet" : static_cast<uint32_t>(client) ? client.toString().c_str()
-												 : bridge::linkUp() ? "link up" : "no link");
-		drawRow(4, "Modbus TCP", modbustcp::stateName());
+		drawRow(2, "Modbus TCP", modbustcp::state() == modbustcp::State::gateway ? right : modbustcp::stateName());
+		drawRow(3, "TCP writes", settings::get().modbusTcpWrites ? "allowed" : "read-only");
+		drawRow(4, "Name", net::hostname());
 	}
 
 	void drawSystem()
@@ -515,7 +546,7 @@ namespace
 			snprintf(right, sizeof(right), "searching");
 		}
 		drawRow(2, "RS485", right);
-		drawRow(3, "CT relay", ctrelay::on() ? "on" : "off");
+		drawRow(3, "Relay", !settings::get().relayFitted ? "not fitted" : ctrelay::on() ? "High: " CT_RELAY_HIGH_TEXT : "Low: " CT_RELAY_LOW_TEXT);
 		const bus::Stats& st = bus::stats();
 		const uint32_t reads = st.transactions + st.cacheHits;
 		snprintf(right, sizeof(right), "%lu%% hit", static_cast<unsigned long>(reads ? (st.cacheHits * 100ULL) / reads : 0));
@@ -550,21 +581,33 @@ namespace
 
 	void relayValue(uint8_t, char* out, size_t size)
 	{
-		snprintf(out, size, "%s", ctrelay::on() ? "On" : "Off");
+		if (!settings::get().relayFitted) snprintf(out, size, "not fitted");
+		else snprintf(out, size, "%s", ctrelay::on() ? "High: " CT_RELAY_HIGH_TEXT : "Low: " CT_RELAY_LOW_TEXT);
 	}
+
+	const char* const RELAY_PIN[] = { "Low: " CT_RELAY_LOW_TEXT, "High: " CT_RELAY_HIGH_TEXT };
+	const char* const RELAY_LINK[] = { "nothing", "standby" };
 
 	void relayEdited()
 	{
 		settings::get().ctRelay = editor.fields[0].value != 0;
+		settings::get().relayStandby = editor.fields[1].value != 0;
 		settings::save();
 		ctrelay::apply();
 		pop();
 	}
 
+	// The old house sketch: relay on = battery standby, off = back to normal.
 	void openRelay(uint8_t)
 	{
-		newEditor("CT relay", relayEdited);
-		addField("Relay", FieldKind::choice, settings::get().ctRelay ? 1 : 0, 0, 1, 1, true, ':', ON_OFF);
+		if (!settings::get().relayFitted)
+		{
+			showResult("Relay", "Not fitted on this", "box (SofarRTU2TCP >", "Relay fitted)");
+			return;
+		}
+		newEditor("House relay", relayEdited);
+		addField("Pin", FieldKind::choice, settings::get().ctRelay ? 1 : 0, 0, 1, 1, true, ':', RELAY_PIN);
+		addField("High also", FieldKind::choice, settings::get().relayStandby ? 1 : 0, 0, 1, 1, true, ':', RELAY_LINK);
 		openEditor();
 	}
 
@@ -581,85 +624,213 @@ namespace
 	}
 
 	// ==========================================================================================
-	// Connections: Ethernet bridge, inverter cloud, Modbus TCP mode, TCP writes
+	// Battery: control on/off, manual override, the four periods (Control.h, Settings.h)
 	// ==========================================================================================
-	const char* const MTCP_MODES[] = { "Auto", "RS485 only", "Inverter's", "Off" };	// ModbusTcpMode order
-	const char* const WRITES[] = { "Read-only", "Allowed" };
-	enum ConnIndex : uint8_t { CONN_ETHERNET, CONN_CLOUD, CONN_MODBUS, CONN_WRITES };
+	const char* const OVERRIDE_CHOICES[] = { "Schedule", "Auto", "Charge", "Discharge", "Standby", "Batt. save" };	// control::Action order
 
-	void connValue(uint8_t which, char* out, size_t size)
+	void controlValue(uint8_t, char* out, size_t size)
 	{
-		const Settings& s = settings::get();
-		switch (which)
-		{
-		case CONN_ETHERNET: snprintf(out, size, "%s", s.ethernet ? "On" : "Off"); break;
-		case CONN_CLOUD: snprintf(out, size, "%s", !s.ethernet ? "(no LAN)" : s.cloud ? "On" : "Off"); break;
-		case CONN_MODBUS: snprintf(out, size, "%s", MTCP_MODES[s.modbusTcpMode]); break;
-		case CONN_WRITES: snprintf(out, size, "%s", WRITES[s.modbusTcpWrites ? 1 : 0]); break;
-		default: out[0] = '\0'; break;
-		}
+		snprintf(out, size, "%s", control::enabled() ? "On" : "Off");
 	}
 
-	uint8_t connChoice = 0;
-
-	void connRestartNow()
+	void controlOnConfirmed()
 	{
-		showBusy("Restart", "Restarting...");
-		delay(300);
-		ESP.restart();
-	}
-
-	void cloudOffConfirmed()
-	{
-		settings::get().cloud = false;
-		settings::save();
-		LOGF("Connections: inverter cloud turned off from the panel");
+		control::setEnabled(true);
 		popTo(Kind::menu);
 	}
 
-	void connEdited()
+	void controlOffConfirmed()
 	{
-		Settings& s = settings::get();
-		const int32_t v = editor.fields[0].value;
-		if (connChoice == CONN_CLOUD && v == 0 && s.cloud)
+		control::setEnabled(false);
+		popTo(Kind::menu);
+	}
+
+	void controlEdited()
+	{
+		const bool on = editor.fields[0].value != 0;
+		if (on == control::enabled())
 		{
-			// A SMILE-B3 stops answering RS485 about 7 minutes after losing the internet
-			// (tested 2026-12-18), which takes the panel and the RS485 gateway down with it.
-			askConfirm("WARNING", cloudOffConfirmed, "A SMILE-B3 stops its", "RS485 ~7min after it", "loses the internet:", "SET: off anyway");
+			pop();
 			return;
 		}
-		bool needsRestart = false;
-		switch (connChoice)
+		if (on)
 		{
-		case CONN_ETHERNET: needsRestart = s.ethernet != (v != 0); s.ethernet = v != 0; break;
-		case CONN_CLOUD: s.cloud = v != 0; break;
-		case CONN_MODBUS: needsRestart = s.modbusTcpMode != v; s.modbusTcpMode = static_cast<uint8_t>(v); break;
-		case CONN_WRITES: s.modbusTcpWrites = v != 0; break;
-		default: break;
+			askConfirm("Control on", controlOnConfirmed, "Inverter must be in", "Passive mode first:", "Settings>12>4", "SET: on  BACK: no");
 		}
-		settings::save();
-		LOGF("Connections changed from the panel");
-		pop();
-		if (needsRestart)
+		else
 		{
-			askConfirm("Connections", connRestartNow, "Saved. It takes effect", "after a restart.", "Restart now?", "SET yes  BACK later");
+			askConfirm("Control off", controlOffConfirmed, "Sends Auto once, then", "nothing. In Passive", "mode it then idles.", "SET: off  BACK: no");
 		}
 	}
 
-	void openConn(uint8_t which)
+	void openControl(uint8_t)
+	{
+		newEditor("Battery control", controlEdited);
+		addField("Control", FieldKind::choice, control::enabled() ? 1 : 0, 0, 1, 1, true, ':', ON_OFF);
+		openEditor();
+	}
+
+	void nowValue(uint8_t, char* out, size_t size)
+	{
+		if (control::enabled() && control::overrideAction() != control::Action::none)
+		{
+			snprintf(out, size, "manual");
+			return;
+		}
+		control::describe(out, size);
+	}
+
+	void nowEdited()
+	{
+		const control::Action a = static_cast<control::Action>(editor.fields[0].value);
+		control::setOverride(a, static_cast<uint16_t>(editor.fields[1].value));
+		pop();
+	}
+
+	void openNow(uint8_t)
+	{
+		if (!control::enabled())
+		{
+			showResult("Battery", "Turn Control on first", "(Menu > Battery >", "Control)");
+			return;
+		}
+		newEditor("Battery now", nowEdited);
+		addField("Do", FieldKind::choice, static_cast<int32_t>(control::overrideAction()), 0, 5, 1, true, ':', OVERRIDE_CHOICES);
+		addField("Power", FieldKind::watts, control::overrideWatts(), 100, CONTROL_MAX_WATTS, 100);
+		editor.footer = "SET go  BACK cancel";
+		openEditor();
+	}
+
+	// arg: 0,1 charge periods; 2,3 discharge periods
+	Period& periodAt(uint8_t arg)
+	{
+		Settings& s = settings::get();
+		return arg < PERIODS ? s.charge[arg] : s.discharge[arg - PERIODS];
+	}
+
+	void periodValue(uint8_t arg, char* out, size_t size)
+	{
+		const Period& p = periodAt(arg);
+		if (!p.enabled) snprintf(out, size, "off");
+		else snprintf(out, size, "%02u:%02u-%02u:%02u", p.start / 60, p.start % 60, p.end / 60, p.end % 60);
+	}
+
+	uint8_t periodEditing = 0;
+
+	void periodEdited()
+	{
+		Period& p = periodAt(periodEditing);
+		p.enabled = editor.fields[0].value != 0;
+		p.start = static_cast<uint16_t>(editor.fields[1].value * 60 + editor.fields[2].value);
+		p.end = static_cast<uint16_t>(editor.fields[3].value * 60 + editor.fields[4].value);
+		p.watts = static_cast<uint16_t>(editor.fields[5].value);
+		p.soc = static_cast<uint8_t>(editor.fields[6].value);
+		settings::save();
+		control::scheduleChanged();
+		LOGF("Battery: %s %u set from the panel", periodEditing < PERIODS ? "charge" : "discharge", periodEditing % PERIODS + 1);
+		pop();
+		if (p.enabled && p.start == p.end)
+		{
+			showResult("Battery", "Start = end:", "this period never", "runs");
+		}
+	}
+
+	void openPeriod(uint8_t arg)
+	{
+		static const char* const TITLES[] = { "Charge 1", "Charge 2", "Discharge 1", "Discharge 2" };
+		const Period& p = periodAt(arg);
+		const bool charge = arg < PERIODS;
+		periodEditing = arg;
+		newEditor(TITLES[arg], periodEdited);
+		addField("Use", FieldKind::choice, p.enabled ? 1 : 0, 0, 1, 1, true, ':', ON_OFF);
+		addPeriod("Time", p.start / 60, p.start % 60, p.end / 60, p.end % 60);
+		addField("Power", FieldKind::watts, p.watts, 100, CONTROL_MAX_WATTS, 100);
+		addField(charge ? "Charge to" : "Down to", FieldKind::percent, p.soc, charge ? 10 : 0, 100, 1);
+		openEditor();
+	}
+
+	void openBatteryStatus(uint8_t) { openPage(PageId::battery); }
+
+	// Limits: the box's own charge ceiling and floor, and what a discharge does at the floor.
+	const char* const FLOOR_ACTIONS[] = { "Standby", "Auto" };
+
+	void limitsValue(uint8_t, char* out, size_t size)
+	{
+		snprintf(out, size, "%u-%u%%", settings::get().minSoc, settings::get().maxSoc);
+	}
+
+	void limitsEdited()
+	{
+		Settings& s = settings::get();
+		const uint8_t wantMin = static_cast<uint8_t>(editor.fields[1].value);
+		s.maxSoc = static_cast<uint8_t>(editor.fields[0].value);
+		s.minSoc = wantMin;
+		s.floorAction = static_cast<uint8_t>(editor.fields[2].value);
+		settings::save();		// Keeps them at least 10% apart
+		control::scheduleChanged();
+		pop();
+		if (s.minSoc != wantMin)
+		{
+			char line[COLS + 1];
+			snprintf(line, sizeof(line), "Min set to %u%%", s.minSoc);
+			showResult("Limits", line, "(10% below the max)");
+		}
+	}
+
+	void openLimits(uint8_t)
 	{
 		const Settings& s = settings::get();
-		connChoice = which;
-		static const char* const TITLES[] = { "Ethernet bridge", "Inverter cloud", "Modbus TCP", "TCP writes" };
-		newEditor(TITLES[which], connEdited);
-		switch (which)
-		{
-		case CONN_ETHERNET: addField("Bridge", FieldKind::choice, s.ethernet, 0, 1, 1, true, ':', ON_OFF); break;
-		case CONN_CLOUD: addField("Internet", FieldKind::choice, s.cloud, 0, 1, 1, true, ':', ON_OFF); break;
-		case CONN_MODBUS: addField("Serve", FieldKind::choice, s.modbusTcpMode, 0, 3, 1, true, ':', MTCP_MODES); break;
-		case CONN_WRITES: addField("Writes", FieldKind::choice, s.modbusTcpWrites, 0, 1, 1, true, ':', WRITES); break;
-		default: return;
-		}
+		newEditor("Limits", limitsEdited);
+		addField("Max charge", FieldKind::percent, s.maxSoc, 20, 100, 1);
+		addField("Min charge", FieldKind::percent, s.minSoc, 0, 90, 1);
+		addField("At min", FieldKind::choice, s.floorAction, 0, 1, 1, true, ':', FLOOR_ACTIONS);
+		openEditor();
+	}
+
+	// ==========================================================================================
+	// TCP writes: pass Modbus TCP writes on to the inverter (0x1200-0x1215 only), and relay fitted
+	// ==========================================================================================
+	const char* const WRITES[] = { "Read-only", "Allowed" };
+	const char* const FITTED[] = { "No", "Yes" };
+
+	void writesValue(uint8_t, char* out, size_t size)
+	{
+		snprintf(out, size, "%s", WRITES[settings::get().modbusTcpWrites ? 1 : 0]);
+	}
+
+	void writesEdited()
+	{
+		settings::get().modbusTcpWrites = editor.fields[0].value != 0;
+		settings::save();
+		LOGF("Modbus TCP writes %s from the panel", settings::get().modbusTcpWrites ? "allowed" : "off");
+		pop();
+	}
+
+	void openWrites(uint8_t)
+	{
+		newEditor("TCP writes", writesEdited);
+		addField("Writes", FieldKind::choice, settings::get().modbusTcpWrites, 0, 1, 1, true, ':', WRITES);
+		openEditor();
+	}
+
+	void fittedValue(uint8_t, char* out, size_t size)
+	{
+		snprintf(out, size, "%s", FITTED[settings::get().relayFitted ? 1 : 0]);
+	}
+
+	void fittedEdited()
+	{
+		settings::get().relayFitted = editor.fields[0].value != 0;
+		settings::save();		// Not fitted: the relay is set low
+		ctrelay::apply();
+		pop();
+	}
+
+	void openFitted(uint8_t)
+	{
+		newEditor("Relay fitted", fittedEdited);
+		addField("Relay", FieldKind::choice, settings::get().relayFitted, 0, 1, 1, true, ':', FITTED);
+		editor.footer = "House box: Yes";
 		openEditor();
 	}
 
@@ -954,26 +1125,32 @@ namespace
 	// ==========================================================================================
 
 	const Item MAIN_ITEMS[] = {
-		{ "Connections", openSub, 1, nullptr },
-		{ "WiFi", openSub, 2, nullptr },
+		{ "Battery", openSub, 2, nullptr },
+		{ "WiFi", openSub, 1, nullptr },
 		{ "SofarRTU2TCP", openSub, 0, nullptr },
 	};
 	const Menu MAIN_MENU = { "Menu", MAIN_ITEMS, sizeof(MAIN_ITEMS) / sizeof(MAIN_ITEMS[0]), nullptr, nullptr };
 
 	const Item DEVICE_ITEMS[] = {
-		{ "CT relay", openRelay, 0, relayValue },
+		{ "Relay fitted", openFitted, 0, fittedValue },
+		{ "TCP writes", openWrites, 0, writesValue },
 		{ "Screen off", openScreen, 0, screenValue },
 		{ "Restart device", openRestart, 0, nullptr },
 	};
 	const Menu DEVICE_MENU = { "SofarRTU2TCP", DEVICE_ITEMS, sizeof(DEVICE_ITEMS) / sizeof(DEVICE_ITEMS[0]), nullptr, nullptr };
 
-	const Item CONN_ITEMS[] = {
-		{ "Ethernet bridge", openConn, CONN_ETHERNET, connValue },
-		{ "Inverter cloud", openConn, CONN_CLOUD, connValue },
-		{ "Modbus TCP", openConn, CONN_MODBUS, connValue },
-		{ "TCP writes", openConn, CONN_WRITES, connValue },
+	const Item BATTERY_ITEMS[] = {
+		{ "Control", openControl, 0, controlValue },
+		{ "Now", openNow, 0, nowValue },
+		{ "Charge 1", openPeriod, 0, periodValue },
+		{ "Charge 2", openPeriod, 1, periodValue },
+		{ "Discharge 1", openPeriod, 2, periodValue },
+		{ "Discharge 2", openPeriod, 3, periodValue },
+		{ "Limits", openLimits, 0, limitsValue },
+		{ "Relay", openRelay, 0, relayValue },
+		{ "Status", openBatteryStatus, 0, nullptr },
 	};
-	const Menu CONN_MENU = { "Connections", CONN_ITEMS, sizeof(CONN_ITEMS) / sizeof(CONN_ITEMS[0]), nullptr, nullptr };
+	const Menu BATTERY_MENU = { "Battery", BATTERY_ITEMS, sizeof(BATTERY_ITEMS) / sizeof(BATTERY_ITEMS[0]), nullptr, nullptr };
 
 	const Item WIFI_ITEMS[] = {
 		{ "Status", openWifiStatus, WIFI_STATUS, wifiValue },
@@ -987,7 +1164,7 @@ namespace
 
 	void openSub(uint8_t which)
 	{
-		static const Menu* const SUBS[] = { &DEVICE_MENU, &CONN_MENU, &WIFI_MENU };
+		static const Menu* const SUBS[] = { &DEVICE_MENU, &WIFI_MENU, &BATTERY_MENU };
 		openMenu(SUBS[which]);
 	}
 
@@ -1118,7 +1295,8 @@ namespace
 		case Kind::status:
 			drawHeader(PAGE_TITLES[f.index]);
 			if (f.index == 0) drawOverview();
-			else if (f.index == 1) drawNetwork();
+			else if (f.index == 1) drawBattery();
+			else if (f.index == 2) drawNetwork();
 			else drawSystem();
 			break;
 		case Kind::menu:
@@ -1147,6 +1325,7 @@ namespace
 			{
 			case PageId::wifiStatus: drawHeader("WiFi"); drawWifiStatus(); break;
 			case PageId::wifiJoin: drawHeader("Connect"); drawWifiJoin(); break;
+			case PageId::battery: drawHeader("Battery"); drawBattery(); break;
 			default: break;
 			}
 			break;

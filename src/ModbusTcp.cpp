@@ -4,29 +4,26 @@
 
 #include "config.h"
 #include "Bus.h"
-#include "EthBridge.h"
+#include "Control.h"
 #include "Inverter.h"
 #include "Log.h"
 #include "Settings.h"
 
 namespace
 {
-	ModbusTcpMode mode = MODBUS_TCP_MODE;
-
 	// Modbus TCP frame: 7 byte MBAP header (transaction id, protocol id, length, unit id) + PDU.
 	constexpr size_t MBAP_HEADER = 7;
 	constexpr size_t MAX_PDU = 253;
 	constexpr size_t MAX_ADU = MBAP_HEADER + MAX_PDU;
 	constexpr uint32_t CLIENT_IDLE_TIMEOUT_MS = 120000;
-	constexpr uint32_t PROBE_TIMEOUT_MS = 2000;
-	constexpr uint32_t PROBE_RETRY_MS = 60000;
-	constexpr uint8_t PROBE_ATTEMPTS = 3;
 
 	constexpr uint8_t FN_READ_HOLDING = 0x03;
+	constexpr uint8_t FN_READ_INPUT = 0x04;
 	constexpr uint8_t FN_WRITE_SINGLE = 0x06;
 	constexpr uint8_t FN_WRITE_MULTIPLE = 0x10;
 
 	constexpr uint8_t EX_ILLEGAL_FUNCTION = 0x01;
+	constexpr uint8_t EX_ILLEGAL_DATA_ADDRESS = 0x02;
 	constexpr uint8_t EX_ILLEGAL_DATA_VALUE = 0x03;
 	constexpr uint8_t EX_GATEWAY_PATH_UNAVAILABLE = 0x0A;
 	constexpr uint8_t EX_GATEWAY_TARGET_NO_RESPONSE = 0x0B;
@@ -45,10 +42,6 @@ namespace
 	modbustcp::State current = modbustcp::State::off;
 	bool serverRunning = false;
 
-	uint32_t probedIp = 0;
-	uint8_t probeAttempts = 0;
-	uint32_t lastProbe = 0;
-
 	uint16_t be16(const uint8_t* p) { return static_cast<uint16_t>((p[0] << 8) | p[1]); }
 
 	void startServer()
@@ -60,7 +53,6 @@ namespace
 			serverRunning = true;
 			LOGF("Modbus TCP: gateway listening on port %u", MODBUS_TCP_PORT);
 		}
-		bus::setRelay(0);
 		current = modbustcp::State::gateway;
 	}
 
@@ -95,6 +87,80 @@ namespace
 		}
 	}
 
+	// The box's own control registers (Control.h), answered here without the inverter.
+	// Returns true if the request was for them (and has been answered).
+	bool handleControl(ClientSlot& c, const uint8_t* header, const uint8_t* pdu, size_t pduLength)
+	{
+		const uint8_t function = pdu[0];
+		if (pduLength < 5) return false;
+		const uint16_t start = be16(&pdu[1]);
+		uint16_t count = function == FN_WRITE_SINGLE ? 1 : be16(&pdu[3]);
+		if (!control::isControlRegister(start)) return false;
+		if (count < 1 || count > 125 || !control::isControlRegister(static_cast<uint16_t>(start + count - 1)))
+		{
+			sendException(c, header, function, EX_ILLEGAL_DATA_ADDRESS);
+			return true;
+		}
+		if (function == FN_READ_HOLDING)
+		{
+			uint8_t out[2 + 250];
+			size_t n = 0;
+			out[n++] = FN_READ_HOLDING;
+			out[n++] = static_cast<uint8_t>(count * 2);
+			for (uint16_t i = 0; i < count; i++)
+			{
+				const uint16_t v = control::readRegister(static_cast<uint16_t>(start + i));
+				out[n++] = static_cast<uint8_t>(v >> 8);
+				out[n++] = static_cast<uint8_t>(v & 0xFF);
+			}
+			sendPdu(c, header, out, n);
+			return true;
+		}
+		if (function != FN_WRITE_SINGLE && function != FN_WRITE_MULTIPLE)
+		{
+			sendException(c, header, function, EX_ILLEGAL_FUNCTION);
+			return true;
+		}
+		if (!MODBUS_TCP_ALLOW_CONTROL)
+		{
+			sendException(c, header, function, EX_ILLEGAL_FUNCTION);
+			return true;
+		}
+		uint16_t values[123];
+		if (function == FN_WRITE_SINGLE)
+		{
+			if (pduLength != 5) { sendException(c, header, function, EX_ILLEGAL_DATA_VALUE); return true; }
+			values[0] = be16(&pdu[3]);
+		}
+		else
+		{
+			const uint8_t byteCount = pduLength >= 6 ? pdu[5] : 0;
+			if (count > 123 || byteCount != count * 2 || pduLength != 6u + byteCount)
+			{
+				sendException(c, header, function, EX_ILLEGAL_DATA_VALUE);
+				return true;
+			}
+			for (uint16_t i = 0; i < count; i++) values[i] = be16(&pdu[6 + i * 2]);
+		}
+		// Check every value first, so a bad one changes nothing.
+		for (uint16_t i = 0; i < count; i++)
+		{
+			const uint8_t ex = control::writeRegister(static_cast<uint16_t>(start + i), values[i], false);
+			if (ex)
+			{
+				sendException(c, header, function, ex);
+				return true;
+			}
+		}
+		for (uint16_t i = 0; i < count; i++)
+		{
+			control::writeRegister(static_cast<uint16_t>(start + i), values[i], true);
+		}
+		LOGF("Modbus TCP: control registers 0x%04X+%u written", start, count);
+		sendPdu(c, header, pdu, 5);		// 06 echoes the request; 16 answers fn, start, quantity
+		return true;
+	}
+
 	void handleRequest(ClientSlot& c, const uint8_t* adu, size_t pduLength)
 	{
 		const uint8_t* header = adu;
@@ -102,13 +168,33 @@ namespace
 		const uint8_t function = pdu[0];
 		uint8_t exceptionCode = 0;
 
+		if (handleControl(c, header, pdu, pduLength))
+		{
+			return;
+		}
 		const bool write = function == FN_WRITE_SINGLE || function == FN_WRITE_MULTIPLE;
-		if ((function != FN_READ_HOLDING && !write) || (write && !settings::get().modbusTcpWrites))
+		if ((function != FN_READ_HOLDING && function != FN_READ_INPUT && !write) || (write && !settings::get().modbusTcpWrites))
 		{
 			sendException(c, header, function, EX_ILLEGAL_FUNCTION);
 			return;
 		}
-		if (!inverter::online() && !bus::relaying())
+		if (write && pduLength >= 5)
+		{
+			// Only Sofar's work-mode block is ever passed on (config.h): never grid, safety,
+			// battery, remote on/off, calibration or factory settings.
+			const uint16_t start = be16(&pdu[1]);
+			const uint16_t count = function == FN_WRITE_SINGLE ? 1 : be16(&pdu[3]);
+			const uint32_t last = static_cast<uint32_t>(start) + (count ? count - 1 : 0);
+			if (start < MODBUS_TCP_WRITABLE_FIRST || last > MODBUS_TCP_WRITABLE_LAST)
+			{
+				LOGF("Modbus TCP: refused a write to 0x%04X+%u (outside 0x%04X-0x%04X)", start, count,
+					 MODBUS_TCP_WRITABLE_FIRST, MODBUS_TCP_WRITABLE_LAST);
+				sendException(c, header, function, EX_ILLEGAL_DATA_ADDRESS);
+				return;
+			}
+			LOGF("Modbus TCP: passing on a write to 0x%04X+%u", start, count);
+		}
+		if (!inverter::online())
 		{
 			sendException(c, header, function, EX_GATEWAY_PATH_UNAVAILABLE);
 			return;
@@ -117,17 +203,21 @@ namespace
 		switch (function)
 		{
 		case FN_READ_HOLDING:
+		case FN_READ_INPUT:
 		{
 			if (pduLength != 5) { sendException(c, header, function, EX_ILLEGAL_DATA_VALUE); return; }
 			const uint16_t start = be16(&pdu[1]);
 			const uint16_t count = be16(&pdu[3]);
 			uint16_t values[125];
-			const ModbusResult r = (count >= 1 && count <= 125) ? bus::read(start, count, values, true, &exceptionCode) : ModbusResult::invalid;
+			const bool countOk = count >= 1 && count <= 125;
+			const ModbusResult r = !countOk ? ModbusResult::invalid
+								 : function == FN_READ_INPUT ? bus::readInput(start, count, values, &exceptionCode)
+															 : bus::read(start, count, values, true, &exceptionCode);
 			uint8_t out[2 + 250];
 			size_t n = 0;
 			if (r == ModbusResult::ok)
 			{
-				out[n++] = FN_READ_HOLDING;
+				out[n++] = function;
 				out[n++] = static_cast<uint8_t>(count * 2);
 				for (uint16_t i = 0; i < count; i++)
 				{
@@ -231,118 +321,21 @@ namespace
 		incoming.stop();
 	}
 
-	/*
-	Does the inverter run its own Modbus TCP server?  A port that's open but doesn't answer a
-	real Modbus read doesn't count.
-	*/
-	bool inverterAnswersModbusTcp(IPAddress ip)
-	{
-		NetworkClient probe;
-		if (!probe.connect(ip, MODBUS_TCP_PORT, PROBE_TIMEOUT_MS))
-		{
-			return false;
-		}
-		const uint8_t request[] = { 0xA2, 0x4D, 0, 0, 0, 6, INVERTER_SLAVE_ID, FN_READ_HOLDING, HEALTH_CHECK_REGISTER >> 8, HEALTH_CHECK_REGISTER & 0xFF, 0, 1 };
-		probe.write(request, sizeof(request));
-		uint8_t response[16];
-		size_t got = 0;
-		const uint32_t start = millis();
-		while (got < 9 && millis() - start < PROBE_TIMEOUT_MS)
-		{
-			if (probe.available())
-			{
-				got += probe.read(response + got, sizeof(response) - got);
-			}
-			else
-			{
-				delay(5);
-			}
-		}
-		probe.stop();
-		return got >= 9 && response[0] == 0xA2 && response[1] == 0x4D && (response[7] & 0x7F) == FN_READ_HOLDING;
-	}
-
-	void automatic(uint32_t now)
-	{
-		const uint32_t ip = static_cast<uint32_t>(bridge::clientIp());
-
-		if (current == modbustcp::State::forwarded)
-		{
-			// Back to RS485 if the inverter moved address or its server stopped answering (the
-			// bus's circuit breaker opens when it does).
-			if (ip != probedIp || bus::paused())
-			{
-				LOGF("Modbus TCP: inverter's own server unavailable - back to RS485");
-				probedIp = 0;
-				startServer();
-			}
-			return;
-		}
-
-		if (!ip)
-		{
-			return;
-		}
-		if (ip != probedIp)
-		{
-			probedIp = ip;
-			probeAttempts = 0;
-			lastProbe = now - PROBE_RETRY_MS;
-		}
-		// A few attempts, a minute apart, in case the inverter is still starting up.
-		if (probeAttempts < PROBE_ATTEMPTS && now - lastProbe >= PROBE_RETRY_MS)
-		{
-			probeAttempts++;
-			lastProbe = now;
-			current = modbustcp::State::probing;
-			LOGF("Modbus TCP: checking %s:%u for a native Modbus TCP server", IPAddress(ip).toString().c_str(), MODBUS_TCP_PORT);
-			if (inverterAnswersModbusTcp(IPAddress(ip)))
-			{
-				LOGF("Modbus TCP: inverter has its own server - relaying to it");
-				bus::setRelay(ip);
-				current = modbustcp::State::forwarded;
-				return;
-			}
-			LOGF("Modbus TCP: no answer from the inverter - staying as gateway");
-			current = modbustcp::State::gateway;
-		}
-	}
 }
 
 namespace modbustcp
 {
 	void begin()
 	{
-		mode = static_cast<ModbusTcpMode>(settings::get().modbusTcpMode);	// A change applies at the next start
-		switch (mode)
+		if (ENABLE_MODBUS_TCP)
 		{
-		case ModbusTcpMode::off:
-			current = State::off;
-			break;
-		case ModbusTcpMode::forwardOnly:		// Relay as soon as the inverter has an address
-		case ModbusTcpMode::gatewayOnly:
-		case ModbusTcpMode::automatic:
 			startServer();	// Listening before WiFi is up is fine
-			break;
 		}
 	}
 
 	void loop()
 	{
 		const uint32_t now = millis();
-		if (mode == ModbusTcpMode::automatic && bridge::started())
-		{
-			automatic(now);
-		}
-		else if (mode == ModbusTcpMode::forwardOnly)
-		{
-			const uint32_t ip = static_cast<uint32_t>(bridge::clientIp());
-			if (ip && !bus::relaying())
-			{
-				bus::setRelay(ip);
-				current = State::forwarded;
-			}
-		}
 		if (!serverRunning || WiFi.status() != WL_CONNECTED)
 		{
 			return;
@@ -364,8 +357,6 @@ namespace modbustcp
 		switch (current)
 		{
 		case State::gateway: return "gateway";
-		case State::probing: return "checking";
-		case State::forwarded: return "inverter";
 		default: return "off";
 		}
 	}

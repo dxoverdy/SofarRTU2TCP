@@ -1,18 +1,11 @@
 /*
 ModbusTcp.h - Modbus TCP on port 502, for Home Assistant, evcc, Node-RED and similar.
 
-	gateway    the box runs a Modbus TCP server and answers each request over RS485
-	           (Modbus RTU) via the bus (Bus.cpp), so repeat reads within 10s come from its cache.
-	           Works with or without the Ethernet bridge.
-	forwarded  The inverter has its own Modbus TCP server; port 502 is forwarded to it.
-
-Automatic mode starts the gateway at boot (so it's available whether or not there's an Ethernet
-bridge), then whenever the inverter gets an Ethernet address its own port 502 is tested with a
-real Modbus read.  If that works, the gateway hands over to forwarding.  If forwarded
-connections then fail (inverter address changed, server gone), it goes back to the gateway.
-
-Functions 0x03, 0x06 and 0x10.  Anything else gets exception 01.  (Sofar's passive-mode function 0x42
-isn't passed through: control will come as registers the box translates - see CLAUDE.md.)
+A gateway: each request is answered over RS485 (Modbus RTU) via the bus (Bus.cpp), so repeat reads
+within 10s come from its cache.  Functions 03 and 04 (reads); 06 and 16 (writes, only to
+0x1200-0x1215 and only with TCP writes on).  The box's own control registers (0xA000-, Control.h)
+are answered here without the inverter.  Anything else gets exception 01 - Sofar's passive-mode
+0x42 is never passed through.
 */
 #pragma once
 
@@ -20,7 +13,7 @@ isn't passed through: control will come as registers the box translates - see CL
 
 namespace modbustcp
 {
-	enum class State { off, gateway, probing, forwarded };
+	enum class State { off, gateway };
 
 	void begin();
 	void loop();

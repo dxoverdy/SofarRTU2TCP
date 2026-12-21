@@ -1,7 +1,6 @@
 #include "Bus.h"
 
 #include <unordered_map>
-#include <WiFi.h>
 
 #include "config.h"
 #include "Log.h"
@@ -9,6 +8,7 @@
 namespace
 {
 	constexpr uint8_t FN_READ_HOLDING = 0x03;
+	constexpr uint8_t FN_READ_INPUT = 0x04;
 	constexpr uint8_t FN_WRITE_MULTIPLE = 0x10;
 	constexpr uint16_t MAX_READ = 125;		// Modbus limit for 0x03 (the V1.23 document gives no lower one)
 	constexpr uint16_t MAX_WRITE = 123;		// Modbus limit for 0x10
@@ -22,84 +22,9 @@ namespace
 
 	ModbusRtu rtu;
 
-	// ---- Relay to the inverter's own Modbus TCP server ----
-	constexpr uint16_t RELAY_PORT = MODBUS_TCP_RELAY_PORT;
-	constexpr uint32_t RELAY_TIMEOUT_MS = 1500;
-	uint32_t relayIp = 0;
-	NetworkClient relay;
-	uint16_t relayTid = 0;
-
-	// Same contract as ModbusRtu::transact: request/reply are PDUs (function code first).
-	ModbusResult relayTransact(const uint8_t* request, size_t length, uint8_t* reply, size_t& replyLength)
-	{
-		replyLength = 0;
-		if (!relay.connected())
-		{
-			relay.stop();
-			if (!relay.connect(IPAddress(relayIp), RELAY_PORT, RELAY_TIMEOUT_MS))
-			{
-				return ModbusResult::noResponse;
-			}
-			relay.setNoDelay(true);
-		}
-		while (relay.available())
-		{
-			relay.read();		// Anything left over from a request that timed out
-		}
-		relayTid++;
-		uint8_t frame[7 + ModbusRtu::MAX_PDU];
-		frame[0] = relayTid >> 8;
-		frame[1] = relayTid & 0xFF;
-		frame[2] = 0;
-		frame[3] = 0;
-		frame[4] = static_cast<uint8_t>((length + 1) >> 8);
-		frame[5] = static_cast<uint8_t>((length + 1) & 0xFF);
-		frame[6] = INVERTER_SLAVE_ID;
-		memcpy(&frame[7], request, length);
-		relay.write(frame, 7 + length);
-
-		// Read whole frames until ours arrives (a late reply to an earlier request is skipped).
-		const uint32_t start = millis();
-		uint8_t in[7 + ModbusRtu::MAX_PDU];
-		size_t got = 0;
-		while (millis() - start < RELAY_TIMEOUT_MS)
-		{
-			if (!relay.available())
-			{
-				delay(1);
-				continue;
-			}
-			got += relay.read(in + got, sizeof(in) - got);
-			while (got >= 7)
-			{
-				const size_t frameLength = 6 + ((in[4] << 8) | in[5]);
-				if (frameLength < 8 || frameLength > sizeof(in))
-				{
-					relay.stop();		// Not Modbus TCP: start afresh next time
-					return ModbusResult::badCrc;
-				}
-				if (got < frameLength)
-				{
-					break;
-				}
-				const bool ours = ((in[0] << 8) | in[1]) == relayTid;
-				if (ours)
-				{
-					replyLength = frameLength - 7;
-					memcpy(reply, &in[7], replyLength);
-					return (reply[0] & 0x80) ? ModbusResult::exception : ModbusResult::ok;
-				}
-				memmove(in, in + frameLength, got - frameLength);
-				got -= frameLength;
-			}
-		}
-		relay.stop();
-		return ModbusResult::noResponse;
-	}
-
 	ModbusResult transport(const uint8_t* request, size_t length, uint8_t* reply, size_t& replyLength)
 	{
-		return relayIp ? relayTransact(request, length, reply, replyLength) : rtu.transact(request, length, reply, replyLength);
+		return rtu.transact(request, length, reply, replyLength);
 	}
 	std::unordered_map<uint16_t, Cached> cache;
 	bus::Stats counters;
@@ -244,22 +169,34 @@ namespace
 namespace bus
 {
 	void begin(uint32_t baudRate) { rtu.begin(baudRate, INVERTER_SLAVE_ID); }
-	void setRelay(uint32_t inverterIp)
-	{
-		if (inverterIp == relayIp) return;
-		relay.stop();
-		relayIp = inverterIp;
-		pausedUntil = 0;
-		consecutiveFailures = 0;
-		clearCache();
-		if (inverterIp) LOGF("Bus: relaying to the inverter's own Modbus TCP at %s", IPAddress(inverterIp).toString().c_str());
-		else LOGF("Bus: back to RS485");
-	}
-	bool relaying() { return relayIp != 0; }
 	void setSearching(bool on) { searching = on; if (on) { pausedUntil = 0; consecutiveFailures = 0; testing = false; } }
 	bool paused() { return pausedUntil != 0 && static_cast<int32_t>(millis() - pausedUntil) < 0; }
 	void setBaudRate(uint32_t baudRate) { rtu.setBaudRate(baudRate); clearCache(); }
 	uint32_t baudRate() { return rtu.baudRate(); }
+
+	ModbusResult readWith(uint8_t function, uint16_t start, uint16_t count, uint16_t* values, uint8_t* exceptionCode)
+	{
+		const uint8_t request[] = { function, static_cast<uint8_t>(start >> 8), static_cast<uint8_t>(start & 0xFF),
+									static_cast<uint8_t>(count >> 8), static_cast<uint8_t>(count & 0xFF) };
+		uint8_t reply[ModbusRtu::MAX_PDU];
+		size_t replyLength = 0;
+		const ModbusResult r = send(request, sizeof(request), reply, replyLength, exceptionCode);
+		if (r != ModbusResult::ok)
+		{
+			return r;
+		}
+		// fn, byteCount, data: anything else is a malformed reply.
+		if (reply[0] != function || replyLength < 2 || reply[1] != count * 2 || replyLength != 2u + reply[1])
+		{
+			counters.failures++;
+			return ModbusResult::badCrc;
+		}
+		for (uint16_t i = 0; i < count; i++)
+		{
+			values[i] = static_cast<uint16_t>((reply[2 + i * 2] << 8) | reply[3 + i * 2]);
+		}
+		return ModbusResult::ok;
+	}
 
 	ModbusResult read(uint16_t start, uint16_t count, uint16_t* values, bool allowCache, uint8_t* exceptionCode)
 	{
@@ -272,29 +209,36 @@ namespace bus
 			counters.cacheHits++;
 			return ModbusResult::ok;
 		}
+		const ModbusResult r = readWith(FN_READ_HOLDING, start, count, values, exceptionCode);
+		if (r == ModbusResult::ok)
+		{
+			store(start, count, values);
+		}
+		return r;
+	}
 
-		const uint8_t request[] = { FN_READ_HOLDING, static_cast<uint8_t>(start >> 8), static_cast<uint8_t>(start & 0xFF),
-									static_cast<uint8_t>(count >> 8), static_cast<uint8_t>(count & 0xFF) };
-		uint8_t reply[ModbusRtu::MAX_PDU];
-		size_t replyLength = 0;
-		const ModbusResult r = send(request, sizeof(request), reply, replyLength, exceptionCode);
-		if (r != ModbusResult::ok)
+	ModbusResult readInput(uint16_t start, uint16_t count, uint16_t* values, uint8_t* exceptionCode)
+	{
+		if (count == 0 || count > MAX_READ)
 		{
-			return r;
+			return ModbusResult::invalid;
 		}
-		// fn, byteCount, data: anything else is a malformed reply.
-		if (reply[0] != FN_READ_HOLDING || replyLength < 2 || reply[1] != count * 2 || replyLength != 2u + reply[1])
-		{
-			counters.failures++;
-			return ModbusResult::badCrc;
-		}
-		for (uint16_t i = 0; i < count; i++)
-		{
-			values[i] = static_cast<uint16_t>((reply[2 + i * 2] << 8) | reply[3 + i * 2]);
-		}
-		store(start, count, values);
+		return readWith(FN_READ_INPUT, start, count, values, exceptionCode);
+	}
 
-		return ModbusResult::ok;
+	ModbusResult command(const uint8_t* request, size_t length, uint8_t* reply, size_t& replyLength, bool changesState,
+						 uint8_t* exceptionCode)
+	{
+		replyLength = 0;
+		if (length == 0 || length > ModbusRtu::MAX_PDU)
+		{
+			return ModbusResult::invalid;
+		}
+		if (changesState)
+		{
+			clearCache();
+		}
+		return send(request, length, reply, replyLength, exceptionCode);
 	}
 
 	// Sent to the inverter as function 16 with one register, never function 06.  Inherited from

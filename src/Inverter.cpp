@@ -3,6 +3,7 @@
 #include "config.h"
 #include "pins.h"
 #include "Bus.h"
+#include "Sofar.h"
 #include "Log.h"
 #include "Timing.h"
 
@@ -13,15 +14,6 @@ namespace
 	constexpr uint32_t BAUD_ATTEMPT_INTERVAL_MS = 2000;		// Keeps the panel responsive with no inverter
 	constexpr uint32_t SNAPSHOT_INTERVAL_MS = 5000;
 	constexpr uint32_t LED_FLASH_MS = 30;
-
-	// PROVISIONAL (Sofar2mqtt, ME3000SP)
-	constexpr uint16_t REG_RUN_STATE = 0x0200;
-	constexpr uint16_t REG_BATTERY_W = 0x020D;
-	constexpr uint16_t REG_SOC = 0x0210;
-	constexpr uint16_t REG_GRID_W = 0x0212;
-	constexpr uint16_t REG_LOAD_W = 0x0213;
-	constexpr uint16_t REG_PV_W = 0x0215;
-	constexpr int32_t POWER_SCALE = 10;		// Sofar2mqtt multiplied battery power by 10
 
 	bool isOnline = false;
 	size_t baudIndex = 0;
@@ -73,26 +65,70 @@ namespace
 		}
 	}
 
-	// Stops at the first failure, so an unplugged cable costs one timeout.
+	bool shortReads = false;		// The inverter refused the long read: use the four short ones
+
+	// Values for 0x0200-0x0239, from one long read or four short ones.  Registers outside the
+	// short reads are left at 0.
+	bool readBlock(uint16_t* v)
+	{
+		using namespace sofar;
+		memset(v, 0, REG_BLOCK_COUNT * sizeof(uint16_t));
+		ModbusResult longRead = ModbusResult::ok;
+		if (!shortReads)
+		{
+			longRead = bus::read(REG_BLOCK_START, REG_BLOCK_COUNT, v);
+			if (longRead == ModbusResult::ok) return true;
+		}
+		// Refused or unanswered (some inverters ignore reads they don't like): the short reads.
+		struct Part { uint16_t start, count; };
+		static const Part PARTS[] = { { 0x0200, 0x18 }, { 0x022A, 3 }, { 0x0238, 2 } };	// 0x0200-0x0217, ...
+		for (const Part& p : PARTS)
+		{
+			if (!ok(bus::read(p.start, p.count, &v[p.start - REG_BLOCK_START]))) return false;
+		}
+		if (!shortReads)
+		{
+			LOGF("Inverter: a %u-register read of 0x%04X failed (%s) but short reads work - using them from now on",
+				 REG_BLOCK_COUNT, REG_BLOCK_START, modbusResultName(longRead));
+			shortReads = true;
+		}
+		return true;
+	}
+
 	void refreshSnapshot()
 	{
-		inverter::Snapshot next;
-		int32_t v = 0;
+		using namespace sofar;
+		uint16_t v[REG_BLOCK_COUNT];
 		inverter::flashLed();
-		if (!ok(bus::readUInt16(REG_RUN_STATE, v))) { snap.valid = false; return; }
-		next.runState = static_cast<uint16_t>(v);
-		if (!ok(bus::readUInt16(REG_SOC, v))) { snap.valid = false; return; }
-		next.socPercent = static_cast<uint16_t>(v);
-		if (!ok(bus::readInt16(REG_BATTERY_W, v))) { snap.valid = false; return; }
-		next.batteryWatts = v * POWER_SCALE;
-		if (!ok(bus::readInt16(REG_GRID_W, v))) { snap.valid = false; return; }
-		next.gridWatts = v * POWER_SCALE;
-		if (!ok(bus::readInt16(REG_LOAD_W, v))) { snap.valid = false; return; }
-		next.loadWatts = v * POWER_SCALE;
-		if (!ok(bus::readUInt16(REG_PV_W, v))) { snap.valid = false; return; }
-		next.solarWatts = v * POWER_SCALE;
+		if (!readBlock(v))
+		{
+			snap.valid = false;
+			return;
+		}
+		auto u = [&](uint16_t reg) -> int32_t { return v[reg - REG_BLOCK_START]; };
+		auto s16 = [&](uint16_t reg) -> int32_t { return static_cast<int16_t>(v[reg - REG_BLOCK_START]); };
+		inverter::Snapshot next;
+		next.runState = static_cast<uint16_t>(u(REG_RUN_STATE));
+		for (uint16_t i = 0; i < REG_FAULT_COUNT; i++) next.fault |= u(REG_FAULT_1 + i) != 0;
+		next.socPercent = static_cast<uint16_t>(u(REG_SOC));
+		next.batteryWatts = s16(REG_BATTERY_POWER) * 10;
+		next.gridWatts = s16(REG_GRID_POWER) * 10;
+		next.loadWatts = u(REG_LOAD_POWER) * 10;
+		next.solarWatts = u(REG_SOLAR_POWER) * 10;
+		next.gridDeciVolts = u(REG_GRID_VOLTS);
+		next.batteryCentiVolts = u(REG_BATTERY_VOLTS);
+		next.batteryTemp = static_cast<int16_t>(s16(REG_BATTERY_TEMP));
+		next.inverterTemp = static_cast<int16_t>(s16(REG_INVERTER_TEMP));
+		next.countdownSeconds = static_cast<uint16_t>(u(REG_COUNTDOWN));
+		next.importTodayCentiKwh = static_cast<uint16_t>(u(REG_IMPORT_TODAY));
+		next.exportTodayCentiKwh = static_cast<uint16_t>(u(REG_EXPORT_TODAY));
 		next.valid = true;
 		next.takenAt = millis();
+		if (next.runState != snap.runState || !snap.valid)
+		{
+			LOGF("Inverter: %s, %u%%, battery %ldW", inverter::runStateName(next.runState), next.socPercent,
+				 static_cast<long>(next.batteryWatts));
+		}
 		snap = next;
 		snprintf(status, sizeof(status), "Online %lu baud", static_cast<unsigned long>(bus::baudRate()));
 	}
@@ -132,11 +168,12 @@ namespace inverter
 	const char* serialNumber() { return ""; }
 	const char* statusText() { return status; }
 	const Snapshot& snapshot() { return snap; }
+	void refreshSoon() { snapshotTimer = Interval(SNAPSHOT_INTERVAL_MS, true); }
 
-	// ME3000SP running states (Sofar2mqtt).  PROVISIONAL.
+	// ME3000SP running states (Sofar's 2017 document; Sofar.h).  "Waiting" is also standby.
 	const char* runStateName(uint16_t state)
 	{
-		static const char* const NAMES[] = { "Waiting", "Checking", "Charging", "Check dischg", "Discharging", "EPS", "Fault", "Perm. fault" };
+		static const char* const NAMES[] = { "Waiting", "Check charge", "Charging", "Check dischg", "Discharging", "EPS", "Fault", "Perm. fault" };
 		return state < sizeof(NAMES) / sizeof(NAMES[0]) ? NAMES[state] : "Unknown";
 	}
 

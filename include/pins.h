@@ -1,5 +1,5 @@
 /*
-pins.h - GPIO assignments for ESP-WROOM-32 boards (shared with AlphaRTU2TCP, plus PIN_CT_RELAY).  The same GPIOs work on both:
+pins.h - GPIO assignments for ESP-WROOM-32 boards (AlphaRTU2TCP's, less the W5500, plus PIN_CT_RELAY).  The same GPIOs work on both:
 	ESP32 DevKit V1, 30-pin (DOIT)     - docs/pinout-30pin.svg
 	ESP32 DevKitC style, 38-pin        - docs/pinout-38pin.svg  (adds GPIO0 and the flash pins 6-11,
 	                                     none of which are usable here)
@@ -7,7 +7,7 @@ pins.h - GPIO assignments for ESP-WROOM-32 boards (shared with AlphaRTU2TCP, plu
 Strapping pins (read at power-on to decide how the chip starts):
 	GPIO0   boot mode (BOOT button)                         - not used
 	GPIO2   must be low/floating to enter download mode     - on-board LED only (has a pull-down)
-	GPIO5   SDIO timing, must be high at boot               - W5500 CS: idles high, which is what it wants
+	GPIO5   SDIO timing, must be high at boot               - not used
 	GPIO12  flash voltage: HIGH at boot selects 1.8V flash   - SET key: a plain switch to GND, so it is
 	        and the board will not start                      never high at boot.  Never put anything
 	                                                          with a pull-up resistor on it.
@@ -16,7 +16,7 @@ Strapping pins (read at power-on to decide how the chip starts):
 The internal pull-ups on GPIO12/15 are only switched on by the firmware, after the pins are read.
 GPIO1/3 are the USB serial port.  GPIO34/35/36/39 are input-only and have NO internal pull-ups.
 
-Spare: GPIO34, 35, 36 (VP), 39 (VN) - input only.
+Spare: GPIO5, 13, 18, 19, 23 (AlphaRTU2TCP's W5500 pins); GPIO34, 35, 36 (VP), 39 (VN) - input only.
 */
 #pragma once
 
@@ -34,14 +34,6 @@ constexpr int PIN_I2C_SDA = 21;
 constexpr int PIN_I2C_SCL = 22;
 constexpr int8_t PIN_OLED_RESET = -1;
 
-// W5500 Ethernet on VSPI
-constexpr int PIN_W5500_SCK = 18;
-constexpr int PIN_W5500_MISO = 19;
-constexpr int PIN_W5500_MOSI = 23;
-constexpr int PIN_W5500_CS = 5;
-constexpr int PIN_W5500_INT = 4;
-constexpr int PIN_W5500_RST = 13;
-
 // Navigation module (5-way joystick + SET + RST, plain switches to COM).  COM goes to GND.
 // Every key uses the ESP32's internal pull-up: no resistors needed.  Use a module with no VCC pin
 // and no resistors of its own - a pull-up on GPIO12 stops the board starting.
@@ -58,7 +50,6 @@ constexpr int PIN_KEY_BACK = 15;		// Strapping pin: switch to GND only (module's
 constexpr int PIN_STATUS_LED = 2;
 constexpr bool STATUS_LED_ACTIVE_HIGH = true;
 
-// CT-switching relay (the old Sofar2mqtt's "relay"), driven from the CtRelay setting: HIGH = on.
-// GPIO4 is the W5500's INT pin in AlphaRTU2TCP - fine here because the Sofar build has no W5500;
-// move it if one is ever fitted.
+// The house box's relay (the old Sofar2mqtt's): HIGH = energised = the house fed from the garage
+// system, its CT cut (CtRelay.h).  Only if Settings::relayFitted.
 constexpr int PIN_CT_RELAY = 4;

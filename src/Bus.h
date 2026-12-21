@@ -28,20 +28,22 @@ namespace bus
 
 	// Read holding registers (0x03).  exceptionCode is set when the result is exception.
 	ModbusResult read(uint16_t start, uint16_t count, uint16_t* values, bool allowCache = true, uint8_t* exceptionCode = nullptr);
+	// Read input registers (0x04): Sofar keeps its settings there (0x1000-0x10BC).  Never cached
+	// (a separate register space from 0x03's).
+	ModbusResult readInput(uint16_t start, uint16_t count, uint16_t* values, uint8_t* exceptionCode = nullptr);
+	// Any other request PDU (function code first), e.g. Sofar's 0x42 passive command or 0x49
+	// heartbeat; the reply PDU (function code first) comes back in reply.  Same retries and
+	// circuit breaker as reads.  changesState clears the cache (a command can change any reading;
+	// a heartbeat doesn't).
+	ModbusResult command(const uint8_t* request, size_t length, uint8_t* reply, size_t& replyLength, bool changesState,
+						 uint8_t* exceptionCode = nullptr);
 	ModbusResult writeSingle(uint16_t reg, uint16_t value, uint8_t* exceptionCode = nullptr);
 	ModbusResult writeMultiple(uint16_t start, const uint16_t* values, uint16_t count, uint8_t* exceptionCode = nullptr);
 
-	// Convenience for the front panel.
+	// Convenience.
 	ModbusResult readInt16(uint16_t reg, int32_t& out);
 	ModbusResult readUInt16(uint16_t reg, int32_t& out);
 	ModbusResult readInt32(uint16_t reg, int32_t& out);
-
-	// Relay to an inverter's own Modbus TCP server instead of RS485 (0 = RS485).  Everything that
-	// uses the bus - Modbus TCP clients, the panel, dispatch, the clock - then goes over the LAN,
-	// with the same cache, retry and circuit breaker.  The box connects from its own bridge
-	// address, so this needs no routing: it works with the inverter's cloud access off.
-	void setRelay(uint32_t inverterIp);
-	bool relaying();
 
 	// While searching for the inverter: one attempt per request, and the circuit breaker is off.
 	void setSearching(bool searching);

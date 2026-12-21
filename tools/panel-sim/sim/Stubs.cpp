@@ -1,6 +1,6 @@
 /*
 Stubs.cpp - simulator-only stand-ins for the modules the real Ui.cpp calls, returning what a
-healthy ME3000SP install might look like (PROVISIONAL figures).  Nothing here talks to hardware or the network.
+healthy ME3000SP install in Passive mode might look like.  Nothing here talks to hardware or the network.
 */
 #include <deque>
 #include <map>
@@ -10,7 +10,6 @@ healthy ME3000SP install might look like (PROVISIONAL figures).  Nothing here ta
 #include "Bus.h"
 #include "CtRelay.h"
 #include "Display.h"
-#include "EthBridge.h"
 #include "Inverter.h"
 #include "ModbusTcp.h"
 #include "Net.h"
@@ -134,11 +133,22 @@ namespace bus
 		for (uint16_t i = 0; i < count; i++) regs[start + i] = values[i];
 		return ModbusResult::ok;
 	}
+	ModbusResult readInput(uint16_t start, uint16_t count, uint16_t* values, uint8_t*)
+	{
+		for (uint16_t i = 0; i < count; i++) values[i] = 0;
+		return ModbusResult::ok;
+	}
+	// A healthy ME3000SP in Passive mode: every 0x42 command accepted, heartbeats answered.
+	ModbusResult command(const uint8_t* request, size_t, uint8_t* reply, size_t& replyLength, bool, uint8_t*)
+	{
+		const uint8_t r[] = { request[0], 2, 0x03, 0x00 };		// charge + discharge enabled, accepted
+		memcpy(reply, r, sizeof(r));
+		replyLength = sizeof(r);
+		return ModbusResult::ok;
+	}
 	ModbusResult readInt16(uint16_t reg, int32_t& out) { out = static_cast<int16_t>(regs[reg]); return ModbusResult::ok; }
 	ModbusResult readUInt16(uint16_t reg, int32_t& out) { out = regs[reg]; return ModbusResult::ok; }
 	ModbusResult readInt32(uint16_t reg, int32_t& out) { out = static_cast<int32_t>((regs[reg] << 16) | regs[reg + 1]); return ModbusResult::ok; }
-	void setRelay(uint32_t) {}
-	bool relaying() { return false; }
 	void setSearching(bool) {}
 	bool paused() { return false; }
 	void clearCache() {}
@@ -153,19 +163,22 @@ namespace inverter
 		snap.valid = true;
 		snap.runState = 4;		// Discharging
 		snap.socPercent = 64;
-		snap.batteryWatts = 1240;
-		snap.gridWatts = 80;
+		snap.batteryWatts = -1240;	// Discharging
+		snap.gridWatts = -80;		// Importing a little
 		snap.solarWatts = 1650;
 		snap.loadWatts = 2970;
+		snap.gridDeciVolts = 2412;
+		snap.batteryCentiVolts = 5124;
 	}
 	void loop() {}
 	bool online() { return true; }
 	const char* serialNumber() { return ""; }
 	const char* statusText() { return "Online 9600 baud"; }
 	const Snapshot& snapshot() { snap.takenAt = millis(); return snap; }
+	void refreshSoon() {}
 	const char* runStateName(uint16_t state)
 	{
-		static const char* const NAMES[] = { "Waiting", "Checking", "Charging", "Check dischg", "Discharging", "EPS", "Fault", "Perm. fault" };
+		static const char* const NAMES[] = { "Waiting", "Check charge", "Charging", "Check dischg", "Discharging", "EPS", "Fault", "Perm. fault" };
 		return state < 8 ? NAMES[state] : "Unknown";
 	}
 	void flashLed() {}
@@ -175,17 +188,7 @@ namespace ctrelay
 {
 	void begin() {}
 	void apply() {}
-	bool on() { return settings::get().ctRelay; }
-}
-
-namespace bridge
-{
-	void begin() {}
-	void loop() {}
-	bool started() { return false; }
-	bool linkUp() { return false; }
-	IPAddress clientIp() { return IPAddress(0, 0, 0, 0); }
-	void setForwarding(bool) {}
+	bool on() { return settings::get().relayFitted && settings::get().ctRelay; }
 }
 
 namespace modbustcp
@@ -216,9 +219,18 @@ namespace net
 		for (; n < max && n < 3; n++) out[n] = list[n];
 		return n;
 	}
-	void join(const char*, const char*, const char*) {}
-	Join joinState() { return Join::none; }
-	uint32_t joinSeconds() { return 0; }
-	const char* joinSsid() { return ""; }
+	// A join that takes 6 seconds and works, so the tour can show both screens (as AlphaRTU2TCP's).
+	char joining[SSID_SIZE] = "";
+	uint32_t joinStart = 0;
+	bool joinStarted = false;
+	void join(const char*, const char* ssid, const char*)
+	{
+		snprintf(joining, sizeof(joining), "%s", ssid);
+		joinStart = millis();
+		joinStarted = true;
+	}
+	uint32_t joinSeconds() { return joinStarted ? (millis() - joinStart) / 1000 : 0; }
+	Join joinState() { return !joinStarted ? Join::none : joinSeconds() < 6 ? Join::trying : Join::joined; }
+	const char* joinSsid() { return joining; }
 	void forget() {}
 }

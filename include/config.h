@@ -25,13 +25,17 @@ Credentials live in secrets.h (copy secrets.h.example).  GPIOs live in pins.h.
 #define INVERTER_SLAVE_ID 0x01
 
 // A register every supported inverter answers, read to find the inverter (and the baud rate) and
-// as the circuit breaker's health check.  0x0200 = running state on an ME3000SP (from Sofar2mqtt).
-// Read-only.  TO CONFIRM in the register survey.
+// as the circuit breaker's health check.  0x0200 = running state on the ME3000SP (every Sofar
+// document and every project agrees - docs/REGISTERS.md).  Read-only.
 constexpr uint16_t HEALTH_CHECK_REGISTER = 0x0200;
 
 // Fixed baud rate, or 0 to try the common rates on boot until the inverter answers.
-// Sofar ME3000SP: 9600 (Sofar2mqtt).
+// Sofar's documents give 9600 only (tried first).
 constexpr uint32_t INVERTER_BAUD_RATE = 0;
+
+// Sofar's own function codes whose replies carry a byte count, so the RS485 layer can size them:
+// 0x42 passive-mode command, 0x49 heartbeat (docs/REGISTERS.md).  Used by the shared ModbusRtu.cpp.
+#define RTU_BYTE_COUNTED_VENDOR_FUNCTIONS , 0x42, 0x49
 
 // Minimum gap between Modbus commands.  0 = no pacing.  If you see sporadic NO-RSP, try 300.
 constexpr uint32_t RS485_MIN_COMMAND_INTERVAL_MS = 0;
@@ -53,40 +57,70 @@ constexpr uint32_t RS485_PAUSE_MS = 5000;
 constexpr uint32_t REGISTER_CACHE_SECONDS = 10;
 
 // ---------------------------------------------------------------------------------------------
-// Ethernet bridge (W5500)
-// ---------------------------------------------------------------------------------------------
-// Shared with AlphaRTU2TCP: a W5500 facing an inverter's LAN port, handing it an address and NATing
-// its traffic out over WiFi.  The ME3000SP has no LAN port as far as we know, so it's off.  Its pins
-// clash with PIN_CT_RELAY (pins.h).
-constexpr bool ENABLE_ETHERNET_BRIDGE = false;
-// Private subnet on the inverter side.  Must not overlap your home network.
-#define BRIDGE_IP       192, 168, 50, 1
-#define BRIDGE_NETMASK  255, 255, 255, 0
-// DNS offered to the inverter.  0,0,0,0 = pass on whatever DNS server your router gave us.
-#define BRIDGE_DNS      0, 0, 0, 0
-#define BRIDGE_FALLBACK_DNS 1, 1, 1, 1
-// SPI clock for the W5500.  Lower it if you see Ethernet errors with long wires on a protoboard.
-constexpr uint8_t W5500_SPI_MHZ = 16;
-
-// ---------------------------------------------------------------------------------------------
 // Modbus TCP on port 502 of the box's WiFi address
 // ---------------------------------------------------------------------------------------------
-//   automatic    Serve Modbus TCP ourselves (translated to RS485) from boot.  Whenever the inverter
-//                gets an Ethernet address, check whether it has its own Modbus TCP server; if it
-//                does, stop ours and forward port 502 straight to it (and fall back if it stops).
-//   gatewayOnly  Always translate to RS485 (never forward).
-//   forwardOnly  Always forward to the inverter's own server (needs the Ethernet bridge).
-//   off          Nothing on port 502.
-enum class ModbusTcpMode { automatic, gatewayOnly, forwardOnly, off };
-constexpr ModbusTcpMode MODBUS_TCP_MODE = ModbusTcpMode::automatic;
+// Off: nothing on port 502 (the panel and web panel still work).
+constexpr bool ENABLE_MODBUS_TCP = true;
 constexpr uint16_t MODBUS_TCP_PORT = 502;
-// Port of the inverter's own Modbus TCP server, when relaying to it.
-constexpr uint16_t MODBUS_TCP_RELAY_PORT = 502;
-// Anything on your network can use port 502.  Writes (functions 6 and 16) change inverter
-// settings - set false to make the gateway read-only.
-// Off until the register survey says which Sofar registers are safe to write.
+// Anything on your network can use port 502.  Writes (functions 6 and 16) passed through to the
+// inverter change its settings.  Off by default (panel: Connections > TCP writes), and even when
+// on, only registers in this range are passed on: Sofar's work-mode block (0x1200 work mode,
+// 0x1201-0x1206 timed charge/discharge, 0x1207-0x120F time of use, 0x1211-0x1215 passive mode).
+// Everything else - grid/safety (0x1000-0x10A4), battery (0x10B0-0x10BC), remote on/off
+// (0x1040-0x1042), calibration, factory - is refused whatever the setting.  Whether an ME3000SP
+// has the 0x1200 block at all is for the register survey (docs/REGISTERS.md).
+// Functions other than 03/04/06/16 (Sofar's 0x13 settings writes, 0x30 factory reset, 0x42...)
+// are never passed through.
 constexpr bool MODBUS_TCP_ALLOW_WRITES = false;
+constexpr uint16_t MODBUS_TCP_WRITABLE_FIRST = 0x1200;
+constexpr uint16_t MODBUS_TCP_WRITABLE_LAST = 0x1215;
+// The box's own control registers (src/Control.h: mode, manual override, the four periods), at
+// 0xA000 upwards - an address range Sofar doesn't use.  Writable by any client when true, which
+// is how Home Assistant drives the battery.  They only act when Battery control is on.
+constexpr bool MODBUS_TCP_ALLOW_CONTROL = true;
 constexpr uint8_t MODBUS_TCP_MAX_CLIENTS = 4;
+
+// ---------------------------------------------------------------------------------------------
+// Battery control (src/Control.h): passive-mode commands and the built-in schedule.
+// Off until turned on (panel: Battery > Control, or Modbus TCP 0xA000).  Needs the inverter in
+// Passive mode on its own screen: Settings > 12. Work Mode Set > 4. Set Passive Mode.
+// ---------------------------------------------------------------------------------------------
+// The ME3000SP's limit for charge/discharge commands (Sofar's passive-mode document: 0-3000 W).
+constexpr uint16_t CONTROL_MAX_WATTS = 3000;
+// Heartbeat (function 0x49) interval.  Sofar: "the slave loses the heartbeat signal for 1 minute
+// and then goes into standby mode ... send a heartbeat every 1 to 10 seconds".
+constexpr uint32_t CONTROL_HEARTBEAT_MS = 10000;
+// How often the schedule is worked out (and the inverter checked against it).
+constexpr uint32_t CONTROL_DECIDE_MS = 10000;
+// If the inverter's running state hasn't matched the command for this long (and its own
+// start-up countdown, 0x022A, is at 0), the command is sent again.  The old Node-RED flow
+// re-sent every 10s when the state was wrong; this is gentler.
+constexpr uint32_t CONTROL_VERIFY_MS = 90000;
+// A command the inverter refused (or didn't answer) is retried after this long - and after
+// CONTROL_RETRIES_BEFORE_SLOW refusals in a row (e.g. it isn't in Passive mode), every
+// CONTROL_SLOW_RETRY_MS instead, so the log isn't flooded.
+constexpr uint32_t CONTROL_RETRY_MS = 30000;
+constexpr uint8_t CONTROL_RETRIES_BEFORE_SLOW = 4;
+constexpr uint32_t CONTROL_SLOW_RETRY_MS = 300000;
+// After a charge period reaches its target the battery is held (standby, house on the grid) until
+// the window ends; charging only resumes if the charge falls this many % below the target.
+// Likewise a discharge period stops at its floor and resumes this many % above it.
+constexpr uint8_t CONTROL_SOC_HYSTERESIS = 3;
+// The guard on Auto (Control.h): what counts as the battery charging/discharging or the grid
+// exporting/importing, and the shortest time between its switches (Sofar: going from standby to
+// working ramps up slowly and restarts a countdown, so don't flap).
+constexpr int32_t CONTROL_GUARD_WATTS = 100;
+constexpr uint32_t CONTROL_GUARD_DWELL_MS = 60000;
+
+// ---------------------------------------------------------------------------------------------
+// The house relay (pins.h PIN_CT_RELAY; only on the box with Relay fitted = Yes).  His dad has two
+// ME3000SPs, house and garage.  Pin high (energised) switches the house to be fed from the garage
+// system and cuts the house inverter's CT; the box also puts the house battery in standby (so the
+// two inverters don't fight).  Pin low: the house runs on its own inverter and battery.
+// Shown on the panel as "Low: <text>" / "High: <text>" (at most 7 characters).
+// ---------------------------------------------------------------------------------------------
+#define CT_RELAY_LOW_TEXT "house"
+#define CT_RELAY_HIGH_TEXT "garage"
 
 // ---------------------------------------------------------------------------------------------
 // Front panel
@@ -110,9 +144,14 @@ constexpr uint8_t SAFE_MODE_CRASH_THRESHOLD = 3;
 constexpr uint32_t SAFE_MODE_STABLE_SECONDS = 60;
 
 // ---------------------------------------------------------------------------------------------
-// Time zone (for the coming Economy 7 schedule): a name from src/TimeZones.cpp.
+// Time zone for the battery schedule: a name from src/TimeZones.cpp.  UTC by default: Economy 7
+// meters switch on GMT all year (00:30-07:30 GMT is 01:30-08:30 in summer), so the periods are in
+// GMT and never need moving for BST.  For a tariff that follows the clocks (e.g. Octopus Go), set
+// "Europe/London" (web API: POST /api/settings timeZone=Europe/London).  The clock comes from NTP
+// (the ESP32 keeps time between syncs).  Until it has been set once since boot, the schedule
+// can't run and the box asks the inverter for Auto (normal self-use).
 // ---------------------------------------------------------------------------------------------
-#define CLOCK_TIMEZONE "Europe/London"
+#define CLOCK_TIMEZONE "UTC"
 #define CLOCK_NTP_SERVER_1 "pool.ntp.org"
 #define CLOCK_NTP_SERVER_2 "time.cloudflare.com"
 

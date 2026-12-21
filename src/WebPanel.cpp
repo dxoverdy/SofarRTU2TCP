@@ -8,9 +8,9 @@
 #include "secrets.h"
 #include "Bus.h"
 #include "Buttons.h"
+#include "Control.h"
 #include "CtRelay.h"
 #include "Display.h"
-#include "EthBridge.h"
 #include "Inverter.h"
 #include "Log.h"
 #include "ModbusTcp.h"
@@ -204,41 +204,57 @@ $('up').onclick=async()=>{const f=$('fw').files[0],u=$('ust');if(!f)return;if(!c
 	void handleStatus()
 	{
 		if (!authorised()) return;
-		char json[900];
+		char json[1600];
 		const uint64_t up = uptimeMs() / 1000;
 		const bus::Stats& st = bus::stats();
-		const IPAddress inv = bridge::clientIp();
-		const inverter::Snapshot& snap = inverter::snapshot();		// PROVISIONAL (see Inverter.h)
+		const inverter::Snapshot& snap = inverter::snapshot();
+		const control::Status& cs = control::status();
+		char reply[64];
+		control::replyText(reply, sizeof(reply));
 		snprintf(json, sizeof(json),
 				 "{\"firmware\":\"%s\",\"uptimeSeconds\":%llu,\"starts\":%lu,\"powerLosses\":%lu,\"brownouts\":%lu,\"crashes\":%lu,"
 				 "\"freeHeap\":%lu,\"wifiRssi\":%d,\"ip\":\"%s\",\"inverterOnline\":%s,\"rs485Baud\":%lu,"
-				 "\"rs485Paused\":%s,\"relaying\":%s,\"ethernetStarted\":%s,\"ethernetLink\":%s,\"inverterIp\":\"%s\","
+				 "\"rs485Paused\":%s,"
 				 "\"modbusTcp\":\"%s\",\"modbusTcpClients\":%u,\"busTransactions\":%lu,\"busCacheHits\":%lu,\"busFailures\":%lu,"
-				 "\"ctRelay\":%s,\"runState\":%u,\"provisional\":{\"socPercent\":%u,\"batteryWatts\":%ld,\"gridWatts\":%ld,\"loadWatts\":%ld,\"solarWatts\":%ld}}",
+				 "\"ctRelay\":%s,"
+				 "\"inverter\":{\"valid\":%s,\"runState\":%u,\"runStateName\":\"%s\",\"fault\":%s,\"socPercent\":%u,"
+				 "\"batteryWatts\":%ld,\"gridWatts\":%ld,\"loadWatts\":%ld,\"solarWatts\":%ld,\"gridVolts\":%.1f,"
+				 "\"batteryVolts\":%.2f,\"batteryTemp\":%d,\"inverterTemp\":%d,\"countdownSeconds\":%u,"
+				 "\"importTodayKwh\":%.2f,\"exportTodayKwh\":%.2f},"
+				 "\"control\":{\"enabled\":%s,\"action\":\"%s\",\"watts\":%u,\"reason\":\"%s\",\"held\":%s,"
+				 "\"override\":\"%s\",\"clockSet\":%s,\"lastReply\":\"%s\",\"statusWord\":%u,\"commands\":%lu,"
+				 "\"refused\":%lu,\"heartbeats\":%lu,\"heartbeatFailures\":%lu}}",
 				 FW_VERSION, static_cast<unsigned long long>(up), static_cast<unsigned long>(diag::starts()),
 				 static_cast<unsigned long>(diag::powerLosses()), static_cast<unsigned long>(diag::brownouts()),
 				 static_cast<unsigned long>(diag::crashes()), static_cast<unsigned long>(ESP.getFreeHeap()), WiFi.RSSI(),
 				 WiFi.localIP().toString().c_str(), inverter::online() ? "true" : "false",
-				 static_cast<unsigned long>(bus::baudRate()), bus::paused() ? "true" : "false", bus::relaying() ? "true" : "false",
-				 bridge::started() ? "true" : "false", bridge::linkUp() ? "true" : "false", inv.toString().c_str(),
+				 static_cast<unsigned long>(bus::baudRate()), bus::paused() ? "true" : "false",
 				 modbustcp::stateName(), modbustcp::clientCount(), static_cast<unsigned long>(st.transactions),
 				 static_cast<unsigned long>(st.cacheHits), static_cast<unsigned long>(st.failures),
-				 ctrelay::on() ? "true" : "false", snap.runState, snap.socPercent, static_cast<long>(snap.batteryWatts),
-				 static_cast<long>(snap.gridWatts), static_cast<long>(snap.loadWatts), static_cast<long>(snap.solarWatts));
+				 ctrelay::on() ? "true" : "false",
+				 snap.valid ? "true" : "false", snap.runState, inverter::runStateName(snap.runState), snap.fault ? "true" : "false",
+				 snap.socPercent, static_cast<long>(snap.batteryWatts), static_cast<long>(snap.gridWatts),
+				 static_cast<long>(snap.loadWatts), static_cast<long>(snap.solarWatts), snap.gridDeciVolts / 10.0,
+				 snap.batteryCentiVolts / 100.0, snap.batteryTemp, snap.inverterTemp, snap.countdownSeconds,
+				 snap.importTodayCentiKwh / 100.0, snap.exportTodayCentiKwh / 100.0,
+				 control::enabled() ? "true" : "false", control::actionName(cs.action), cs.watts, control::reasonName(cs.reason),
+				 cs.held ? "true" : "false", control::overrideAction() == control::Action::none ? "schedule" : control::actionName(control::overrideAction()),
+				 control::clockValid() ? "true" : "false", reply, cs.statusWord, static_cast<unsigned long>(cs.commands),
+				 static_cast<unsigned long>(cs.refused), static_cast<unsigned long>(cs.heartbeats),
+				 static_cast<unsigned long>(cs.heartbeatFailures));
 		sendJson(json);
 	}
 
-	const char* const MTCP_NAMES[] = { "auto", "rs485", "inverter", "off" };
-
-	void settingsJson(char* json, size_t size, bool restartNeeded)
+	void settingsJson(char* json, size_t size)
 	{
 		const Settings& s = settings::get();
 		snprintf(json, size,
-				 "{\"ethernet\":%s,\"cloud\":%s,\"modbusTcpMode\":\"%s\",\"modbusTcpWrites\":%s,\"timeZone\":\"%s\","
-				 "\"screenTimeoutSeconds\":%u,\"ctRelay\":%s,\"restartNeeded\":%s}",
-				 s.ethernet ? "true" : "false", s.cloud ? "true" : "false", MTCP_NAMES[s.modbusTcpMode < 4 ? s.modbusTcpMode : 0],
-				 s.modbusTcpWrites ? "true" : "false", s.timeZone, s.screenTimeoutSeconds, s.ctRelay ? "true" : "false",
-				 restartNeeded ? "true" : "false");
+				 "{\"modbusTcpWrites\":%s,\"timeZone\":\"%s\",\"relayFitted\":%s,"
+				 "\"screenTimeoutSeconds\":%u,\"ctRelay\":%s,\"relayStandby\":%s,\"control\":%s,\"maxSoc\":%u,\"minSoc\":%u,"
+				 "\"floorAction\":\"%s\"}",
+				 s.modbusTcpWrites ? "true" : "false", s.timeZone, s.relayFitted ? "true" : "false", s.screenTimeoutSeconds, s.ctRelay ? "true" : "false",
+				 s.relayStandby ? "true" : "false", s.control ? "true" : "false", s.maxSoc, s.minSoc,
+				 s.floorAction ? "auto" : "standby");
 	}
 
 	bool argBool(const String& v)
@@ -252,14 +268,12 @@ $('up').onclick=async()=>{const f=$('fw').files[0],u=$('ust');if(!f)return;if(!c
 		char json[900];
 		if (server.method() != HTTP_POST)
 		{
-			settingsJson(json, sizeof(json), false);
+			settingsJson(json, sizeof(json));
 			sendJson(json);
 			return;
 		}
 
 		Settings& s = settings::get();
-		const bool ethernetBefore = s.ethernet;
-		const uint8_t modeBefore = s.modbusTcpMode;
 		String changed;
 		auto num = [&](const char* name, auto& field) {
 			if (server.hasArg(name)) { field = static_cast<std::remove_reference_t<decltype(field)>>(server.arg(name).toInt()); changed += name; changed += ' '; }
@@ -267,17 +281,8 @@ $('up').onclick=async()=>{const f=$('fw').files[0],u=$('ust');if(!f)return;if(!c
 		auto flag = [&](const char* name, bool& field) {
 			if (server.hasArg(name)) { field = argBool(server.arg(name)); changed += name; changed += ' '; }
 		};
-		flag("ethernet", s.ethernet);
-		flag("cloud", s.cloud);
+		flag("relayFitted", s.relayFitted);
 		flag("modbusTcpWrites", s.modbusTcpWrites);
-		if (server.hasArg("modbusTcpMode"))
-		{
-			const String m = server.arg("modbusTcpMode");
-			for (uint8_t i = 0; i < 4; i++)
-			{
-				if (m.equalsIgnoreCase(MTCP_NAMES[i]) || m == String(i)) { s.modbusTcpMode = i; changed += "modbusTcpMode "; }
-			}
-		}
 		bool zoneChanged = false;
 		if (server.hasArg("timeZone"))
 		{
@@ -295,11 +300,74 @@ $('up').onclick=async()=>{const f=$('fw').files[0],u=$('ust');if(!f)return;if(!c
 		num("screenTimeoutSeconds", s.screenTimeoutSeconds);
 		const bool relayBefore = s.ctRelay;
 		flag("ctRelay", s.ctRelay);
+		flag("relayStandby", s.relayStandby);
+		flag("control", s.control);
+		num("maxSoc", s.maxSoc);
+		num("minSoc", s.minSoc);
+		if (server.hasArg("floorAction"))
+		{
+			s.floorAction = server.arg("floorAction").equalsIgnoreCase("auto") || server.arg("floorAction") == "1" ? 1 : 0;
+			changed += "floorAction ";
+		}
 		settings::save();		// Validates (clamps) as well
+		control::scheduleChanged();
 		if (zoneChanged) configTzTime(timezones::posixFor(s.timeZone), CLOCK_NTP_SERVER_1, CLOCK_NTP_SERVER_2);
-		if (s.ctRelay != relayBefore) ctrelay::apply();
+		if (s.ctRelay != relayBefore || server.hasArg("relayFitted")) ctrelay::apply();
 		LOGF("Web: settings changed: %s", changed.length() ? changed.c_str() : "(nothing)");
-		settingsJson(json, sizeof(json), s.ethernet != ethernetBefore || s.modbusTcpMode != modeBefore);
+		settingsJson(json, sizeof(json));
+		sendJson(json);
+	}
+
+	// GET: what battery control is doing.  POST do=schedule|auto|charge|discharge|standby|save
+	// [&watts=N]: the manual override, as the panel's Battery > Now.  POST relay=1/0: the CT relay.
+	void handleBattery()
+	{
+		if (!authorised()) return;
+		if (server.method() == HTTP_POST)
+		{
+			if (server.hasArg("relay") && !settings::get().relayFitted)
+			{
+				sendJson("{\"ok\":false,\"error\":\"no relay on this box (relayFitted)\"}", 409);
+				return;
+			}
+			if (server.hasArg("relay"))
+			{
+				settings::get().ctRelay = argBool(server.arg("relay"));
+				settings::save();
+				ctrelay::apply();
+				LOGF("Web: relay %s", settings::get().ctRelay ? "high (garage)" : "low (house)");
+			}
+			if (server.hasArg("do"))
+			{
+				static const char* const NAMES[] = { "schedule", "auto", "charge", "discharge", "standby", "save" };	// control::Action
+				const String d = server.arg("do");
+				int found = -1;
+				for (int i = 0; i < 6; i++) if (d.equalsIgnoreCase(NAMES[i])) found = i;
+				if (found < 0)
+				{
+					sendJson("{\"ok\":false,\"error\":\"do must be schedule, auto, charge, discharge, standby or save\"}", 400);
+					return;
+				}
+				if (!control::enabled())
+				{
+					sendJson("{\"ok\":false,\"error\":\"battery control is off (Battery > Control, or POST /api/settings control=1)\"}", 409);
+					return;
+				}
+				const long w = server.hasArg("watts") ? server.arg("watts").toInt() : control::overrideWatts();
+				control::setOverride(static_cast<control::Action>(found), static_cast<uint16_t>(w < 0 ? 0 : w > CONTROL_MAX_WATTS ? CONTROL_MAX_WATTS : w));
+				LOGF("Web: battery %s", NAMES[found]);
+			}
+		}
+		const control::Status& cs = control::status();
+		char reply[64], json[400];
+		control::replyText(reply, sizeof(reply));
+		snprintf(json, sizeof(json),
+				 "{\"ok\":true,\"control\":%s,\"override\":\"%s\",\"overrideWatts\":%u,\"action\":\"%s\",\"watts\":%u,"
+				 "\"reason\":\"%s\",\"held\":%s,\"guard\":\"%s\",\"relay\":%s,\"lastReply\":\"%s\"}",
+				 control::enabled() ? "true" : "false",
+				 control::overrideAction() == control::Action::none ? "schedule" : control::actionName(control::overrideAction()),
+				 control::overrideWatts(), control::actionName(cs.action), cs.watts, control::reasonName(cs.reason),
+				 cs.held ? "true" : "false", control::guardName(control::guard()), ctrelay::on() ? "true" : "false", reply);
 		sendJson(json);
 	}
 
@@ -506,6 +574,8 @@ namespace webpanel
 		server.on("/api/settings", HTTP_POST, handleSettings);
 		server.on("/api/restart", HTTP_POST, handleRestart);
 		server.on("/api/timezones", HTTP_GET, handleTimeZones);
+		server.on("/api/battery", HTTP_GET, handleBattery);
+		server.on("/api/battery", HTTP_POST, handleBattery);
 		server.on("/api/wifi", HTTP_GET, handleWifi);
 		server.on("/api/wifi/scan", HTTP_GET, handleWifiScan);
 		server.on("/api/wifi/connect", HTTP_POST, handleWifiConnect);

@@ -10,12 +10,12 @@ Settings: include/config.h.  Credentials: include/secrets.h.  Pins: include/pins
 
 Module map:
 	Net			WiFi (chosen on the panel, with fallbacks) and OTA updates
-	ModbusTcp	Modbus TCP on port 502: RS485 gateway
+	ModbusTcp	Modbus TCP on port 502: RS485 gateway, plus the box's control registers
 	Bus			all inverter register access, with a short shared cache
 	ModbusRtu	Modbus RTU over RS485, with optional pacing
-	Inverter	baud discovery, panel snapshot (read only), LED
+	Inverter	baud discovery, the readings snapshot, LED
+	Control		battery control: passive-mode commands, heartbeat, the schedule (Sofar.h: registers)
 	CtRelay		the CT-switching relay
-	EthBridge	(shared, off: the ME3000SP has no LAN port)
 	Ui			front panel (Buttons, Display, Settings);  WebPanel  the same over HTTP
 */
 
@@ -26,9 +26,9 @@ Module map:
 
 #include "config.h"
 #include "Buttons.h"
+#include "Control.h"
 #include "CtRelay.h"
 #include "Display.h"
-#include "EthBridge.h"
 #include "Inverter.h"
 #include "Log.h"
 #include "ModbusTcp.h"
@@ -161,7 +161,7 @@ void setup()
 	ui::begin(safeMode);
 	net::begin();
 	netlog::begin();
-	// Local time for the coming schedule (the inverter's own clock isn't touched yet).
+	// Local time for the battery schedule (the inverter's own clock isn't touched).
 	configTzTime(timezones::posixFor(settings::get().timeZone), CLOCK_NTP_SERVER_1, CLOCK_NTP_SERVER_2);
 
 	if (safeMode)
@@ -172,9 +172,9 @@ void setup()
 
 	// After WiFi: it creates the TCP/IP stack and event loop these plug into.
 	webpanel::begin();
-	bridge::begin();
 	modbustcp::begin();
 	inverter::begin();
+	control::begin();
 }
 
 void loop()
@@ -185,9 +185,9 @@ void loop()
 	{
 		if (!safeMode)
 		{
-			bridge::loop();
 			modbustcp::loop();
 			inverter::loop();
+			control::loop();
 			webpanel::loop();
 		}
 		ui::loop();
