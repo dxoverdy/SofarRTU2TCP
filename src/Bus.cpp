@@ -136,18 +136,24 @@ namespace
 		{
 			counters.failures++;
 			bool pause = !searching && (testing || ++consecutiveFailures >= RS485_FAILURES_BEFORE_PAUSE);
-			if (pause && !testing)
+			if (pause)		// Also after a failed test request: it may have asked for a register the inverter lacks
 			{
 				// Is the inverter really silent, or just not answering these particular registers?
 				// (A B3 ignores reads of registers it doesn't have.)  Ask for one every model has.
 				const uint8_t health[] = { 0x03, HEALTH_CHECK_REGISTER >> 8, HEALTH_CHECK_REGISTER & 0xFF, 0x00, 0x01 };
-				uint8_t healthReply[8];
+				uint8_t healthReply[ModbusRtu::MAX_PDU];	// A late reply to an earlier read can be this big
 				size_t healthLength = 0;
 				counters.transactions++;
 				const ModbusResult h = transport(health, sizeof(health), healthReply, healthLength);
 				if (h == ModbusResult::ok || h == ModbusResult::exception)
 				{
+					if (pausedUntil)
+					{
+						LOGF("RS485: inverter answering again");
+					}
 					consecutiveFailures = 0;
+					pausedUntil = 0;
+					testing = false;
 					pause = false;
 				}
 			}
