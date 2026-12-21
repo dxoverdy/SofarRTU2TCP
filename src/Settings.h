@@ -27,8 +27,8 @@ struct Settings
 {
 	uint16_t screenTimeoutSeconds = 120;	// 0 = never sleep
 	char timeZone[timezones::NAME_SIZE] = CLOCK_TIMEZONE;	// A name from TimeZones.cpp (for the coming schedule)
-	bool relayFitted = false;			// This box has the house relay (PIN_CT_RELAY).  The garage box doesn't.
-	bool ctRelay = false;				// The relay: on = the house fed from the garage, its CT cut
+	bool relayFitted = false;			// A CT relay is wired to PIN_CT_RELAY on this box (SofarRTU2TCP > Relay fitted)
+	bool ctRelay = false;				// The relay: high = CT cut (+ battery standby if relayStandby)
 
 	// WiFi, set from the panel or web panel (Net.cpp).  An empty SSID means the network built in
 	// from secrets.h.  Only written once a new network has been joined successfully.

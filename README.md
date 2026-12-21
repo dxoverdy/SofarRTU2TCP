@@ -29,11 +29,11 @@ survey, CLAUDE.md).
   scanned networks, password, Connect with fallback, Clear) and the box itself.
 - **Web panel** at `http://<name>.local/`: the live screen and keys, WiFi setup, firmware upload,
   and a JSON API (below).
-- **The house relay** (the old house sketch's `set/relay/high|low`): high feeds the house from the
-  garage system and cuts the house inverter's CT, and the box puts the house battery in standby so
-  the two inverters don't fight; low puts the house back on its own system.  From the panel, the
-  web API (`/api/battery relay=1`) or Modbus TCP (register 0xA00A, so Home Assistant's Modbus
-  integration can switch it).  Kept over a restart.  Only on the box with *Relay fitted*.
+- **CT relay** (the old sketch's `set/relay/high|low`), if fitted: high cuts the inverter's CT (e.g.
+  while its load is fed from another supply) and puts the battery in standby so it doesn't fight
+  that supply; low is normal.  From the panel, the web API (`/api/battery relay=1`) or Modbus TCP
+  (register 0xA00A, so Home Assistant's Modbus integration can switch it).  Kept over a restart.
+  *SofarRTU2TCP > Relay fitted* turns it on for a box; without it the pin stays low.
 - Over-the-air updates, a network log on port 23, safe mode after repeated crashes.
 
 ## The front panel
@@ -65,8 +65,8 @@ nothing else.
 - **Battery** ([docs/CONTROL.md](docs/CONTROL.md)): *Control* on/off; *Now* - override the schedule
   (Schedule, Auto, Charge, Discharge, Standby, Battery save); *Charge 1/2*, *Discharge 1/2* - on/off,
   HH:MM-HH:MM, power, charge to / down to %; *Limits* - max charge (100%), min charge (10%), and at
-  the min: Standby or Auto; *Relay* - *Low: house* / *High: garage*, and whether high also puts the
-  battery in standby (house box only); *Status*.
+  the min: Standby or Auto; *Relay* - *Low: CT on* / *High: CT cut*, and whether high also puts the
+  battery in standby (if fitted); *Status*.
 - **WiFi** - change networks without reflashing:
   - *Status*: the network in use (*saved* or *built-in*), IP address, signal and device name.
   - *Name*: the device name - its hostname and `<name>.local` address.  Letters, digits and `-`.
@@ -83,7 +83,7 @@ nothing else.
     minutes, the box also tries the one it was built with, taking turns, so a mistake can't strand it.
   - **Everything else works without WiFi** - the panel, RS485 and the battery schedule carry on
     (once the clock has been set since boot).
-- **SofarRTU2TCP**: *Relay fitted* (Yes on the house box), *TCP writes* (read-only / allowed - only
+- **SofarRTU2TCP**: *Name* (the device name, as *WiFi > Name*), *Relay fitted*, *TCP writes* (read-only / allowed - only
   ever to 0x1200-0x1215), screen timeout, restart the box.
 
 ## Web panel
@@ -138,21 +138,12 @@ integration for readings, switches (control, CT relay) and numbers (limits, peri
 2. `pio run -e esp32 -t upload` over USB the first time; afterwards over WiFi (below), or the web
    panel's firmware upload.
 
-### Two boxes: house and garage
-His dad has two ME3000SPs, so two boxes - **the same firmware on both**; what differs is set on each
-box's panel once and kept in its flash:
-
-| | House box | Garage box |
-|---|---|---|
-| *WiFi > Name* (then *Connect*) | `SofarHouse` | `SofarGarage` |
-| *SofarRTU2TCP > Relay fitted* | Yes | No (the default) |
-| Battery control, periods, limits | as wanted | as wanted |
-
-Flash both over USB with `pio run -e esp32 -t upload`, name each one straight away (both start as
-`SofarRTU2TCP`, and two boxes with one name confuse `.local` addresses), then update them over WiFi
-with `pio run -e house -t upload` and `pio run -e garage -t upload`.  In Home Assistant: two Modbus
-hubs, one per box.  (The old sketches differed only in their name, the relay, and which pin their
-RS485 module's direction line was on.)
+### More than one box
+One firmware for every box: flash it the same way, then on each box's panel give it its own name
+(*SofarRTU2TCP > Name* - straight away, as every box starts as `SofarRTU2TCP` and two with one name
+confuse `.local` addresses) and set *Relay fitted* on the one with the relay.  Both are kept in the
+box's flash.  Update each over WiFi with
+`pio run -e esp32-ota -t upload --upload-port <name>.local`.  In Home Assistant: one Modbus hub per box.
 
 ### Wiring
 As AlphaRTU2TCP's ESP32 + RS485 module + OLED + keys, without the W5500.  `include/pins.h` is the
@@ -165,7 +156,7 @@ source of truth:
 | GPIO21 / GPIO22 | OLED SDA / SCL (SH1106, 3.3V) |
 | GPIO32, 25, 26, 27, 14 | Keys up, down, left, right, mid (switches to GND) |
 | GPIO12 / GPIO15 | SET / Back (RST on the module) - switches to GND only, nothing with a pull-up |
-| GPIO4 | House box only: the relay driver (high = energised = house fed from the garage, CT cut) |
+| GPIO4 | The CT relay driver, if fitted (high = energised = CT cut) |
 | GPIO2 | On-board LED (flashes with RS485 traffic) |
 
 RS485 A/B to the inverter's RS485 terminals (if nothing answers, swap A and B).  Power: USB or a 3.3V

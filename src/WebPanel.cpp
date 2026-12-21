@@ -335,7 +335,7 @@ $('up').onclick=async()=>{const f=$('fw').files[0],u=$('ust');if(!f)return;if(!c
 				settings::get().ctRelay = argBool(server.arg("relay"));
 				settings::save();
 				ctrelay::apply();
-				LOGF("Web: relay %s", settings::get().ctRelay ? "high (garage)" : "low (house)");
+				LOGF("Web: CT relay %s", settings::get().ctRelay ? "high (CT cut)" : "low (CT on)");
 			}
 			if (server.hasArg("do"))
 			{

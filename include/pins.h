@@ -50,6 +50,5 @@ constexpr int PIN_KEY_BACK = 15;		// Strapping pin: switch to GND only (module's
 constexpr int PIN_STATUS_LED = 2;
 constexpr bool STATUS_LED_ACTIVE_HIGH = true;
 
-// The house box's relay (the old Sofar2mqtt's): HIGH = energised = the house fed from the garage
-// system, its CT cut (CtRelay.h).  Only if Settings::relayFitted.
+// CT relay (the old Sofar2mqtt's): HIGH = energised = CT cut (CtRelay.h).  Only if Relay fitted.
 constexpr int PIN_CT_RELAY = 4;

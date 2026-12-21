@@ -597,7 +597,7 @@ namespace
 		pop();
 	}
 
-	// The old house sketch: relay on = battery standby, off = back to normal.
+	// The old sketch: relay high = CT cut (+ battery standby), low = back to normal.
 	void openRelay(uint8_t)
 	{
 		if (!settings::get().relayFitted)
@@ -605,7 +605,7 @@ namespace
 			showResult("Relay", "Not fitted on this", "box (SofarRTU2TCP >", "Relay fitted)");
 			return;
 		}
-		newEditor("House relay", relayEdited);
+		newEditor("CT relay", relayEdited);
 		addField("Pin", FieldKind::choice, settings::get().ctRelay ? 1 : 0, 0, 1, 1, true, ':', RELAY_PIN);
 		addField("High also", FieldKind::choice, settings::get().relayStandby ? 1 : 0, 0, 1, 1, true, ':', RELAY_LINK);
 		openEditor();
@@ -830,7 +830,7 @@ namespace
 	{
 		newEditor("Relay fitted", fittedEdited);
 		addField("Relay", FieldKind::choice, settings::get().relayFitted, 0, 1, 1, true, ':', FITTED);
-		editor.footer = "House box: Yes";
+		editor.footer = "Yes: relay on GPIO4";
 		openEditor();
 	}
 
@@ -1120,6 +1120,34 @@ namespace
 		drawFooter("BACK done");
 	}
 
+	// The device name, as WiFi > Name + Connect: tried on the network in use, kept once it works.
+	void nameValue(uint8_t, char* out, size_t size)
+	{
+		snprintf(out, size, "%s", net::hostname());
+	}
+
+	void deviceNameEdited()
+	{
+		if (!settings::validDeviceName(textEd.text))
+		{
+			pop();
+			showResult("Name", "Letters, digits and", "- only, not at the", "start or end");
+			return;
+		}
+		char name[sizeof(Settings::deviceName)];
+		strlcpy(name, textEd.text, sizeof(name));
+		pop();
+		if (strcmp(name, net::hostname()) == 0) return;
+		net::join(name, net::ssid(), nullptr);
+		LOGF("Device name changing to %s from the panel", name);
+		openPage(PageId::wifiJoin);
+	}
+
+	void openDeviceName(uint8_t)
+	{
+		openText("Name", net::hostname(), sizeof(Settings::deviceName) - 1, TEXT_HOSTNAME, deviceNameEdited);
+	}
+
 	// ==========================================================================================
 	// Menu tables
 	// ==========================================================================================
@@ -1132,6 +1160,7 @@ namespace
 	const Menu MAIN_MENU = { "Menu", MAIN_ITEMS, sizeof(MAIN_ITEMS) / sizeof(MAIN_ITEMS[0]), nullptr, nullptr };
 
 	const Item DEVICE_ITEMS[] = {
+		{ "Name", openDeviceName, 0, nameValue },
 		{ "Relay fitted", openFitted, 0, fittedValue },
 		{ "TCP writes", openWrites, 0, writesValue },
 		{ "Screen off", openScreen, 0, screenValue },

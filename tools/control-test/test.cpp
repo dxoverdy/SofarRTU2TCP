@@ -609,8 +609,8 @@ int main()
 	control::scheduleChanged();
 	run(15);
 	check(lastIs("Auto"), "relay off: Auto");
-	check(control::writeRegister(0xA00A, 1, false) == 2 && !settings::get().relayFitted, "no relay fitted (the garage box): 0xA00A refused");
-	settings::get().relayFitted = true;		// The house box
+	check(control::writeRegister(0xA00A, 1, false) == 2 && !settings::get().relayFitted, "no relay fitted: 0xA00A refused");
+	settings::get().relayFitted = true;
 	check(control::writeRegister(0xA00A, 1, true) == 0 && settings::get().ctRelay && ctrelay::applied > 0, "0xA00A=1: relay on (Modbus)");
 	run(2);
 	check(lastIs("Standby") && control::status().reason == control::Reason::relay, "relay on: Standby at once");

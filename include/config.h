@@ -113,14 +113,13 @@ constexpr int32_t CONTROL_GUARD_WATTS = 100;
 constexpr uint32_t CONTROL_GUARD_DWELL_MS = 60000;
 
 // ---------------------------------------------------------------------------------------------
-// The house relay (pins.h PIN_CT_RELAY; only on the box with Relay fitted = Yes).  His dad has two
-// ME3000SPs, house and garage.  Pin high (energised) switches the house to be fed from the garage
-// system and cuts the house inverter's CT; the box also puts the house battery in standby (so the
-// two inverters don't fight).  Pin low: the house runs on its own inverter and battery.
-// Shown on the panel as "Low: <text>" / "High: <text>" (at most 7 characters).
+// The CT relay (pins.h PIN_CT_RELAY; only with SofarRTU2TCP > Relay fitted = Yes).  Pin high
+// (energised) cuts the inverter's CT - e.g. while its load is fed from another supply - and the box
+// can put the battery in standby at the same time so it doesn't fight that supply.  Pin low: CT
+// connected, normal.  Shown on the panel as "Low: <text>" / "High: <text>" (at most 7 characters).
 // ---------------------------------------------------------------------------------------------
-#define CT_RELAY_LOW_TEXT "house"
-#define CT_RELAY_HIGH_TEXT "garage"
+#define CT_RELAY_LOW_TEXT "CT on"
+#define CT_RELAY_HIGH_TEXT "CT cut"
 
 // ---------------------------------------------------------------------------------------------
 // Front panel

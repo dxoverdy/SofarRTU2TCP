@@ -95,7 +95,7 @@ namespace settings
 		}
 		validate(current);
 		LOGF("Settings: screen %us, time zone %s, relay %s", current.screenTimeoutSeconds, current.timeZone,
-			 !current.relayFitted ? "not fitted" : current.ctRelay ? "high (garage)" : "low (house)");
+			 !current.relayFitted ? "not fitted" : current.ctRelay ? "high (CT cut)" : "low (CT on)");
 		LOGF("Device name %s, WiFi %s", current.deviceName, current.wifiSsid[0] ? current.wifiSsid : "(built-in network)");
 		LOGF("Modbus TCP writes %s", current.modbusTcpWrites ? "allowed (0x1200-0x1215)" : "off");
 		LOGF("Battery control %s; limits %u-%u%%, at floor %s; relay on = %s", current.control ? "ON" : "off", current.minSoc,

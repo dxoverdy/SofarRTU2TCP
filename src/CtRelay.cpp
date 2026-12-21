@@ -19,7 +19,7 @@ namespace ctrelay
 	{
 		const Settings& s = settings::get();
 		digitalWrite(PIN_CT_RELAY, s.relayFitted && s.ctRelay ? HIGH : LOW);
-		if (s.relayFitted) LOGF("Relay %s", s.ctRelay ? "high: house fed from the garage, CT cut" : "low: house on its own system");
+		if (s.relayFitted) LOGF("CT relay %s", s.ctRelay ? "high: CT cut" : "low: CT on");
 		control::scheduleChanged();		// Relay on = battery standby (Settings::relayStandby)
 	}
 

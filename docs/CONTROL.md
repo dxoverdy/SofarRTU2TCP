@@ -44,7 +44,7 @@ Every 10 seconds it works out what to ask for:
 | In a charge period, target reached (or the inverter says the battery is full) | **Standby until the period ends** - the house runs from the cheap grid, the battery stays full.  Charging resumes only if the charge falls 3% below the target. |
 | In a **discharge** period, above its floor (and above *Min charge*) | **Discharge** at the period's power |
 | In a discharge period, down to its floor (or the inverter says flat) | *At min*: **Standby** until the period ends (default), or **Auto** with the floor guard |
-| The **house relay** high (house fed from the garage; *High also: standby*) | **Standby** - as the old house sketch.  Periods still win, as the old Node-RED flow did. |
+| The **CT relay** high (*High also: standby*) | **Standby** - as the old house sketch.  Periods still win, as the old Node-RED flow did. |
 | Otherwise | **Auto**, with the floor guard |
 
 ### Limits: max and min charge
@@ -76,51 +76,17 @@ discharge, whatever the charge.  The old version switched on grid power alone, s
 covering the house (grid near 0) it stayed in Auto and kept discharging; this one watches the
 battery's own power.
 
-### The house relay
-His dad has two ME3000SPs, house and garage.  On the house box, the relay (pin high) switches the
-house to be **fed from the garage system** and cuts the house inverter's CT, and the box puts the
-house battery in **Standby** - so the two inverters don't fight each other.  Pin low: the house runs
-on its own system and the battery goes back to the schedule.  The panel shows *Relay: Low: house /
-High: garage* (`CT_RELAY_LOW_TEXT` / `CT_RELAY_HIGH_TEXT` in config.h).  *High also: nothing*
-switches the relay without touching the battery (the old `set/relay/...` with `false`).  Only on a
-box with *SofarRTU2TCP > Relay fitted* = Yes; on the garage box the pin stays low and every way of
-switching it is refused.  The standby part needs Battery control on.  Switch it from:
-the panel; `POST /api/battery relay=1` (or `/api/settings ctRelay=1`); or **Modbus register 0xA00A**
-- the natural one for Home Assistant, which already talks Modbus to the box (a `switch` in the
-Modbus integration).  The relay's state is kept over a restart (the old one always started off) -
-Dan, 2026-12-21: keep it.
-
-Charge periods win if periods overlap.  A period can cross midnight (23:00-02:00); start = end means
-never.
-
-The default **Charge 1 is Economy 7: 00:30-07:30, 2000 W, to 100%** - what his Node-RED flow did
-(it used 00:35-07:25 and 2000 W).  The other three start off.  The ME3000SP's charge level stops at
-**99%** when full; the box knows it's full from the inverter's reply ("FULL") rather than waiting
-for 100%.
-
-### Knowing it worked
-The old flow sent "charge" and kept watching until the running state agreed.  Sofar's 0x42 reply
-says straight away whether a command was **accepted**, refused (not in Passive mode, bad value), or
-"busy" (taken, but the battery is full/flat).  The box:
-- sends a command only when what it wants changes - about five a night;
-- retries a refused or unanswered command every 30 s - every 5 minutes after four refusals in a
-  row (e.g. the inverter was put back in Auto mode on its screen), so the log isn't flooded;
-- sends again when the inverter comes back after being offline (it may have restarted);
-- checks the running state (0x0200) against the command, and sends again if they've disagreed for
-  90 s (and the inverter's start-up countdown is over).
-
-Every command and reply is in the log (`nc <box>.local 23`), e.g.
-`Control: Charge 2000W (Charge 1) -> accepted, can charge, can discharge`.
-
-A simulated night (the real `Control.cpp` against a fake inverter, `tools/control-test/build.sh`):
-
-```
-23:00:00 BST Auto            -> accepted
-00:30:00 BST Charge 2000     -> accepted
-02:14:30 BST Charge 2000     -> busy, FULL      (stuck at 99%: inverter says full)
-02:14:40 BST Standby         -> accepted        (held - the house runs from the grid)
-07:30:00 BST Auto            -> accepted
-```
+### The CT relay
+The old house sketch's relay, if this box has one (*SofarRTU2TCP > Relay fitted*): pin **high**
+(energised) cuts the inverter's CT - e.g. while the house is fed from another inverter's
+system - and the box puts the battery in **Standby**, so the two inverters don't fight each other.
+Pin **low**: CT connected, battery back to the schedule.  The panel shows *Relay: Low: CT on / High:
+CT cut* (`CT_RELAY_LOW_TEXT` / `CT_RELAY_HIGH_TEXT` in config.h).  *High also: nothing* switches the
+relay without touching the battery (the old `set/relay/...` with `false`).  Without *Relay fitted*
+the pin stays low and every way of switching it is refused.  Switch it from the panel; `POST
+/api/battery relay=1` (or `/api/settings ctRelay=1`); or **Modbus register 0xA00A** - the natural one
+for Home Assistant, which already talks Modbus to the box (a `switch` in the Modbus integration).
+Its state is kept over a restart (the old sketch always started low) - Dan, 2026-12-21: keep it.
 
 ## The panel
 *Menu > Battery*:
@@ -155,7 +121,7 @@ from *TCP writes*, which is about passing writes on to the inverter.
 | 0xA007 | Clock set (1) | R |
 | 0xA008 | Holding at a period's target (1) | R |
 | 0xA009 | The schedule's time (UTC by default), HHMM (e.g. 730 = 07:30) | R |
-| 0xA00A | House relay: 1 high (fed from the garage), 0 low (house) - exception 2 if not fitted | RW |
+| 0xA00A | CT relay: 1 high (CT cut), 0 low (CT on) - exception 2 if not fitted | RW |
 | 0xA00B | Relay high also puts the battery in standby (1) / relay only (0) | RW |
 | 0xA00C | Max charge % (20-100; at least min + 10) | RW |
 | 0xA00D | Min charge % (0-90; at most max - 10) | RW |

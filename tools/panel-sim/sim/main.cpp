@@ -102,7 +102,7 @@ int main(int argc, char** argv)
 	sim::nowMs = ((3 * 24 + 4) * 3600 + 32 * 60) * 1000UL + 1;
 	sim::setStart(sim::nowMs);
 	settings::begin();
-	settings::get().relayFitted = true;		// The house box
+	settings::get().relayFitted = true;		// A box with the relay
 	inverter::begin();
 	control::begin();
 	ui::begin(false);
@@ -128,7 +128,7 @@ int main(int argc, char** argv)
 	press(Key::back);
 	presses(Key::down, 5); press(Key::set); snap("Limits: ceiling, floor, at the floor", 2500, "battery-limits");
 	press(Key::back);
-	press(Key::down); press(Key::set); snap("Relay: house or fed from garage", 2500, "battery-relay");
+	press(Key::down); press(Key::set); snap("CT relay: what each pin state means", 2500, "battery-relay");
 	press(Key::back);
 	press(Key::down); press(Key::set); tick(1000); snap("Status: asking, why, reply", 2500, "battery-status");
 	press(Key::back); press(Key::back);
@@ -152,7 +152,7 @@ int main(int argc, char** argv)
 	press(Key::back); press(Key::left);
 
 	// 5. The box's own settings, home
-	press(Key::down); press(Key::set); snap("SofarRTU2TCP: relay fitted, TCP writes", 2000, "device");
+	press(Key::down); press(Key::set); snap("SofarRTU2TCP: name, relay fitted", 2000, "device");
 	press(Key::left); press(Key::left);
 	press(Key::right); tick(500); snap("Battery page: control on", 2000, "battery-page");
 	press(Key::left); tick(500); snap("Home", 2000);
