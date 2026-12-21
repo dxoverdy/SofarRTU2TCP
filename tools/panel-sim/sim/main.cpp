@@ -1,0 +1,136 @@
+/*
+main.cpp - plays a scripted tour of key presses through the real src/Ui.cpp and saves each
+screen as a frame (PGM) plus an index line: file, how long to show it (ms), still name, caption.
+
+	panel-sim <output folder>
+*/
+#include <string>
+#include <sys/stat.h>
+
+#include "Sim.h"
+#include "Settings.h"
+#include "Inverter.h"
+#include "Ui.h"
+
+namespace sim
+{
+	void setStart(uint32_t ms);
+}
+
+namespace
+{
+	std::string outDir;
+	FILE* indexFile = nullptr;
+	int frameCount = 0;
+	std::string busyCaption;
+	int busyShowMs = 0;
+
+	void writeFrame(const uint8_t* pixels, const char* caption, int showMs, const char* still)
+	{
+		char name[32];
+		snprintf(name, sizeof(name), "frame%03d.pgm", frameCount++);
+		FILE* f = fopen((outDir + "/" + name).c_str(), "wb");
+		if (!f) { perror(name); exit(1); }
+		fprintf(f, "P5\n%d %d\n255\n", sim::W, sim::H);
+		for (int i = 0; i < sim::W * sim::H; i++) fputc(pixels[i] ? 255 : 0, f);
+		fclose(f);
+		fprintf(indexFile, "%s\t%d\t%s\t%s\n", name, showMs, still ? still : "", caption);
+	}
+
+	void tick(uint32_t ms)
+	{
+		for (uint32_t t = 0; t < ms; t += 10)
+		{
+			sim::nowMs += 10;
+			ui::loop();
+		}
+	}
+
+	void press(Key key, uint32_t settleMs = 200)
+	{
+		sim::pushKey(key, false, 0);
+		tick(settleMs);
+	}
+
+	[[maybe_unused]] void presses(Key key, int n)
+	{
+		for (int i = 0; i < n; i++) press(key);
+	}
+
+	// Snapshot what the panel is showing now.
+	void snap(const char* caption, int showMs = 900, const char* still = nullptr)
+	{
+		writeFrame(sim::shown, caption, showMs, still);
+	}
+
+	// Press a key that starts slow work; keep the "please wait" screen it shows first.
+	void pressShowingBusy(Key key, const char* caption)
+	{
+		busyCaption = caption;
+		busyShowMs = 700;
+		sim::captureBusy = true;
+		press(key);
+		sim::captureBusy = false;
+	}
+}
+
+namespace sim
+{
+	void onShow()
+	{
+		if (!captureBusy) return;
+		captureBusy = false;
+		writeFrame(shown, busyCaption.c_str(), busyShowMs, nullptr);
+	}
+}
+
+int main(int argc, char** argv)
+{
+	if (argc < 2) { fprintf(stderr, "usage: %s <output folder>\n", argv[0]); return 2; }
+	outDir = argv[1];
+	mkdir(outDir.c_str(), 0755);
+	indexFile = fopen((outDir + "/index.tsv").c_str(), "w");
+	if (!indexFile) { perror("index.tsv"); return 1; }
+	setenv("TZ", "UTC0", 1);
+	tzset();
+
+	// Up 3 days 4h32m.  Odd on purpose, and ticks are 10ms, so millis() is always odd: Ui.cpp stamps
+	// reads with "millis() | 1", and on an even millisecond "millis() - stamp" wraps to ~49.7 days
+	// until the next redraw (the clock page then shows a date weeks ahead for half a second).
+	sim::nowMs = ((3 * 24 + 4) * 3600 + 32 * 60) * 1000UL + 1;
+	sim::setStart(sim::nowMs);
+	settings::begin();
+	inverter::begin();
+	ui::begin(false);
+	tick(600);
+
+	// 1. Status pages (PROVISIONAL figures until the register survey)
+	snap("Overview (provisional figures)", 2500, "overview");
+	press(Key::right); snap("RIGHT: Network page", 2000, "network");
+	press(Key::right); snap("RIGHT: System page", 2000, "system");
+	press(Key::right);
+
+	// 2. The menu
+	press(Key::set); snap("SET: the menu", 2000, "menu");
+
+	// 3. WiFi
+	press(Key::down); press(Key::set); snap("WiFi: name, network, password", 2200, "wifi");
+	press(Key::set); snap("WiFi status", 1600);
+	press(Key::back); press(Key::down); press(Key::down); pressShowingBusy(Key::set, "WiFi");
+	snap("Networks in range", 2000, "wifi-networks");
+	press(Key::back); press(Key::up); press(Key::set); snap("Device name: the text editor", 1600, "text-editor");
+	press(Key::right); press(Key::up); snap("UP adds a character", 1200);
+	press(Key::back); press(Key::left);
+
+	// 4. The box's own settings: the CT relay
+	press(Key::down); press(Key::set); snap("SofarRTU2TCP: CT relay, screen", 2000, "device");
+	press(Key::set); snap("CT relay", 1000);
+	press(Key::up); snap("On", 900);
+	press(Key::set); snap("Saved, relay switched", 1600);
+	press(Key::left); press(Key::left);
+	tick(500); snap("Home", 2000);
+
+	fclose(indexFile);
+	fprintf(stderr, "%d frames in %s\n", frameCount, outDir.c_str());
+	return 0;
+}
