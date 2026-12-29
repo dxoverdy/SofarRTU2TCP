@@ -1,0 +1,302 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1102" width="1500" height="1102" role="img" aria-label="Complete wiring of the ESP32 DevKit V1, 30-pin board with every module" font-family="Helvetica, Arial, sans-serif">
+<rect width="1500" height="1102" fill="#ffffff"/>
+<text x="20" y="34" font-size="20" fill="#111111" text-anchor="start" font-weight="700">Wiring: ESP32 DevKit V1, 30-pin</text>
+<text x="20" y="58" font-size="13" fill="#6b6b6b" text-anchor="start" font-weight="400">Every wire, for building from scratch.  Seen from above, USB at the bottom.  Module pins are named as printed on each module.</text>
+<circle cx="26" cy="83" r="6" fill="#d14900"/>
+<text x="38" y="88" font-size="13" fill="#111111" text-anchor="start" font-weight="400">RS485 module</text>
+<circle cx="142.4" cy="83" r="6" fill="#b0127a"/>
+<text x="154.4" y="88" font-size="13" fill="#111111" text-anchor="start" font-weight="400">OLED</text>
+<circle cx="201.2" cy="83" r="6" fill="#00806a"/>
+<text x="213.2" y="88" font-size="13" fill="#111111" text-anchor="start" font-weight="400">Navigation buttons</text>
+<circle cx="360.79999999999995" cy="83" r="6" fill="#6a3fb5"/>
+<text x="372.79999999999995" y="88" font-size="13" fill="#111111" text-anchor="start" font-weight="400">Relay module</text>
+<circle cx="477.19999999999993" cy="83" r="6" fill="#b26b00"/>
+<text x="489.19999999999993" y="88" font-size="13" fill="#111111" text-anchor="start" font-weight="400">5V power</text>
+<circle cx="564.8" cy="83" r="6" fill="#e4002b"/>
+<text x="576.8" y="88" font-size="13" fill="#111111" text-anchor="start" font-weight="400">3.3V power</text>
+<circle cx="666.8" cy="83" r="6" fill="#111111"/>
+<text x="678.8" y="88" font-size="13" fill="#111111" text-anchor="start" font-weight="400">Ground</text>
+<circle cx="740.0" cy="83" r="6" fill="#8a8a8a"/>
+<text x="752.0" y="88" font-size="13" fill="#111111" text-anchor="start" font-weight="400">Leave empty</text>
+<rect x="520" y="190" width="320" height="786" rx="10" fill="#1d3557"/>
+<rect x="600.0" y="202" width="160" height="62" rx="4" fill="#c9ccd1"/>
+<path d="M626.0 212h18v18h18v-18h18v18h18v-18h18v18h18v-18h4" fill="none" stroke="#3a3f47" stroke-width="3"/>
+<text x="680.0" y="256" font-size="12" fill="#2a2e35" text-anchor="middle" font-weight="700">ESP-WROOM-32</text>
+<rect x="645.0" y="950" width="70" height="44" rx="4" fill="#c9ccd1"/>
+<text x="680.0" y="978" font-size="12" fill="#2a2e35" text-anchor="middle" font-weight="700">USB</text>
+<path d="M824 344 L910 344" fill="none" stroke="#b0127a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M824 476 L910 476" fill="none" stroke="#b0127a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M824 652 L910 652" fill="none" stroke="#d14900" stroke-width="3" stroke-linejoin="round"/>
+<path d="M824 696 L910 696" fill="none" stroke="#d14900" stroke-width="3" stroke-linejoin="round"/>
+<path d="M1120 652 L1170 652" fill="none" stroke="#d14900" stroke-width="3" stroke-linejoin="round"/>
+<path d="M1120 696 L1170 696" fill="none" stroke="#d14900" stroke-width="3" stroke-linejoin="round"/>
+<path d="M824 740 L910 740" fill="none" stroke="#6a3fb5" stroke-width="3" stroke-linejoin="round"/>
+<path d="M330 520 L536 520" fill="none" stroke="#00806a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M330 608 L536 608" fill="none" stroke="#00806a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M330 652 L536 652" fill="none" stroke="#00806a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M330 696 L536 696" fill="none" stroke="#00806a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M330 740 L536 740" fill="none" stroke="#00806a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M330 784 L536 784" fill="none" stroke="#00806a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M330 872 L364 872 A6 6 0 0 1 376 872 L536 872" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+<path d="M536 564 L486 564" fill="none" stroke="#d14900" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 4"/>
+<path d="M330 982 L364 982 A6 6 0 0 1 376 982 L434 982 A6 6 0 0 1 446 982 L470 982 L470 916 L536 916" fill="none" stroke="#b26b00" stroke-width="4" stroke-linejoin="round"/>
+<path d="M330 1018 L364 1018 A6 6 0 0 1 376 1018 L440 1018 L440 872" fill="none" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
+<path d="M470 982 L470 1016 L844 1016 A6 6 0 0 1 856 1016 L1096 1016 L1096 848" fill="none" stroke="#b26b00" stroke-width="3" stroke-linejoin="round"/>
+<path d="M330 828 L370 828 L370 1046 L850 1046 L850 828 L824 828" fill="none" stroke="#00806a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M824 872 L844 872 A6 6 0 0 1 856 872 L1090 872 A6 6 0 0 1 1102 872 L1434 872 A6 6 0 0 1 1446 872 L1465 872 L1465 432 L1446 432 A6 6 0 0 0 1434 432 L1120 432" fill="none" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
+<path d="M824 916 L844 916 A6 6 0 0 1 856 916 L1090 916 A6 6 0 0 1 1102 916 L1440 916 L1440 388 L1120 388" fill="none" stroke="#e4002b" stroke-width="4" stroke-linejoin="round"/>
+<path d="M1060 848 L1060 872" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+<path d="M1096 602 L1096 582 L1440 582" fill="none" stroke="#e4002b" stroke-width="3" stroke-linejoin="round"/>
+<path d="M1060 602 L1060 562 L1434 562 A6 6 0 0 1 1446 562 L1465 562" fill="none" stroke="#111111" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="440" cy="872" r="5" fill="#111111"/>
+<circle cx="470" cy="982" r="5" fill="#b26b00"/>
+<circle cx="1060" cy="872" r="5" fill="#111111"/>
+<circle cx="878" cy="872" r="5" fill="#111111"/>
+<circle cx="878" cy="916" r="5" fill="#e4002b"/>
+<circle cx="908" cy="872" r="5" fill="#111111"/>
+<circle cx="908" cy="916" r="5" fill="#e4002b"/>
+<circle cx="1440" cy="582" r="5" fill="#e4002b"/>
+<circle cx="1465" cy="562" r="5" fill="#111111"/>
+<circle cx="536" cy="300" r="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="536" cy="300" r="2.5" fill="#1d3557"/>
+<text x="550" y="304" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">EN</text>
+<text x="584" y="304" font-size="11" fill="#8f9bb0" text-anchor="start" font-weight="400">don't connect</text>
+<circle cx="536" cy="344" r="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="536" cy="344" r="2.5" fill="#1d3557"/>
+<text x="550" y="348" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">VP</text>
+<text x="584" y="348" font-size="11" fill="#8f9bb0" text-anchor="start" font-weight="400">GPIO36 spare</text>
+<circle cx="536" cy="388" r="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="536" cy="388" r="2.5" fill="#1d3557"/>
+<text x="550" y="392" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">VN</text>
+<text x="584" y="392" font-size="11" fill="#8f9bb0" text-anchor="start" font-weight="400">GPIO39 spare</text>
+<circle cx="536" cy="432" r="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="536" cy="432" r="2.5" fill="#1d3557"/>
+<text x="550" y="436" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D34</text>
+<text x="584" y="436" font-size="11" fill="#8f9bb0" text-anchor="start" font-weight="400">GPIO34 spare</text>
+<circle cx="536" cy="476" r="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="536" cy="476" r="2.5" fill="#1d3557"/>
+<text x="550" y="480" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D35</text>
+<text x="584" y="480" font-size="11" fill="#8f9bb0" text-anchor="start" font-weight="400">GPIO35 spare</text>
+<circle cx="536" cy="520" r="7" fill="#00806a" stroke="#00806a" stroke-width="2"/>
+<circle cx="536" cy="520" r="2.5" fill="#1d3557"/>
+<text x="550" y="524" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D32</text>
+<text x="584" y="524" font-size="11" fill="#c8d2e0" text-anchor="start" font-weight="400">GPIO32</text>
+<circle cx="536" cy="564" r="7" fill="#d14900" stroke="#d14900" stroke-width="2"/>
+<circle cx="536" cy="564" r="2.5" fill="#1d3557"/>
+<text x="550" y="568" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D33</text>
+<text x="584" y="568" font-size="11" fill="#c8d2e0" text-anchor="start" font-weight="400">GPIO33</text>
+<circle cx="536" cy="608" r="7" fill="#00806a" stroke="#00806a" stroke-width="2"/>
+<circle cx="536" cy="608" r="2.5" fill="#1d3557"/>
+<text x="550" y="612" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D25</text>
+<text x="584" y="612" font-size="11" fill="#c8d2e0" text-anchor="start" font-weight="400">GPIO25</text>
+<circle cx="536" cy="652" r="7" fill="#00806a" stroke="#00806a" stroke-width="2"/>
+<circle cx="536" cy="652" r="2.5" fill="#1d3557"/>
+<text x="550" y="656" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D26</text>
+<text x="584" y="656" font-size="11" fill="#c8d2e0" text-anchor="start" font-weight="400">GPIO26</text>
+<circle cx="536" cy="696" r="7" fill="#00806a" stroke="#00806a" stroke-width="2"/>
+<circle cx="536" cy="696" r="2.5" fill="#1d3557"/>
+<text x="550" y="700" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D27</text>
+<text x="584" y="700" font-size="11" fill="#c8d2e0" text-anchor="start" font-weight="400">GPIO27</text>
+<circle cx="536" cy="740" r="7" fill="#00806a" stroke="#00806a" stroke-width="2"/>
+<circle cx="536" cy="740" r="2.5" fill="#1d3557"/>
+<text x="550" y="744" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D14</text>
+<text x="584" y="744" font-size="11" fill="#c8d2e0" text-anchor="start" font-weight="400">GPIO14</text>
+<circle cx="536" cy="784" r="7" fill="#00806a" stroke="#00806a" stroke-width="2"/>
+<circle cx="536" cy="784" r="2.5" fill="#1d3557"/>
+<text x="550" y="788" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D12</text>
+<text x="584" y="788" font-size="11" fill="#c8d2e0" text-anchor="start" font-weight="400">GPIO12, switch only</text>
+<circle cx="536" cy="828" r="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="536" cy="828" r="2.5" fill="#1d3557"/>
+<text x="550" y="832" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">D13</text>
+<text x="584" y="832" font-size="11" fill="#8f9bb0" text-anchor="start" font-weight="400">GPIO13 spare</text>
+<circle cx="536" cy="872" r="7" fill="#111111" stroke="#ffffff" stroke-width="2"/>
+<circle cx="536" cy="872" r="2.5" fill="#1d3557"/>
+<text x="550" y="876" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">GND</text>
+<circle cx="536" cy="916" r="7" fill="#b26b00" stroke="#b26b00" stroke-width="2"/>
+<circle cx="536" cy="916" r="2.5" fill="#1d3557"/>
+<text x="550" y="920" font-size="12" fill="#ffffff" text-anchor="start" font-weight="700">VIN</text>
+<circle cx="824" cy="300" r="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="824" cy="300" r="2.5" fill="#1d3557"/>
+<text x="810" y="304" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">D23</text>
+<text x="776" y="304" font-size="11" fill="#8f9bb0" text-anchor="end" font-weight="400">GPIO23 spare</text>
+<circle cx="824" cy="344" r="7" fill="#b0127a" stroke="#b0127a" stroke-width="2"/>
+<circle cx="824" cy="344" r="2.5" fill="#1d3557"/>
+<text x="810" y="348" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">D22</text>
+<text x="776" y="348" font-size="11" fill="#c8d2e0" text-anchor="end" font-weight="400">GPIO22</text>
+<circle cx="824" cy="388" r="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="824" cy="388" r="2.5" fill="#1d3557"/>
+<text x="810" y="392" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">TX0</text>
+<text x="776" y="392" font-size="11" fill="#8f9bb0" text-anchor="end" font-weight="400">USB serial</text>
+<circle cx="824" cy="432" r="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="824" cy="432" r="2.5" fill="#1d3557"/>
+<text x="810" y="436" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">RX0</text>
+<text x="776" y="436" font-size="11" fill="#8f9bb0" text-anchor="end" font-weight="400">USB serial</text>
+<circle cx="824" cy="476" r="7" fill="#b0127a" stroke="#b0127a" stroke-width="2"/>
+<circle cx="824" cy="476" r="2.5" fill="#1d3557"/>
+<text x="810" y="480" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">D21</text>
+<text x="776" y="480" font-size="11" fill="#c8d2e0" text-anchor="end" font-weight="400">GPIO21</text>
+<circle cx="824" cy="520" r="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="824" cy="520" r="2.5" fill="#1d3557"/>
+<text x="810" y="524" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">D19</text>
+<text x="776" y="524" font-size="11" fill="#8f9bb0" text-anchor="end" font-weight="400">GPIO19 spare</text>
+<circle cx="824" cy="564" r="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="824" cy="564" r="2.5" fill="#1d3557"/>
+<text x="810" y="568" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">D18</text>
+<text x="776" y="568" font-size="11" fill="#8f9bb0" text-anchor="end" font-weight="400">GPIO18 spare</text>
+<circle cx="824" cy="608" r="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="824" cy="608" r="2.5" fill="#1d3557"/>
+<text x="810" y="612" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">D5</text>
+<text x="776" y="612" font-size="11" fill="#8f9bb0" text-anchor="end" font-weight="400">GPIO5 spare</text>
+<circle cx="824" cy="652" r="7" fill="#d14900" stroke="#d14900" stroke-width="2"/>
+<circle cx="824" cy="652" r="2.5" fill="#1d3557"/>
+<text x="810" y="656" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">TX2</text>
+<text x="776" y="656" font-size="11" fill="#c8d2e0" text-anchor="end" font-weight="400">GPIO17</text>
+<circle cx="824" cy="696" r="7" fill="#d14900" stroke="#d14900" stroke-width="2"/>
+<circle cx="824" cy="696" r="2.5" fill="#1d3557"/>
+<text x="810" y="700" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">RX2</text>
+<text x="776" y="700" font-size="11" fill="#c8d2e0" text-anchor="end" font-weight="400">GPIO16</text>
+<circle cx="824" cy="740" r="7" fill="#6a3fb5" stroke="#6a3fb5" stroke-width="2"/>
+<circle cx="824" cy="740" r="2.5" fill="#1d3557"/>
+<text x="810" y="744" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">D4</text>
+<text x="776" y="744" font-size="11" fill="#c8d2e0" text-anchor="end" font-weight="400">GPIO4</text>
+<circle cx="824" cy="784" r="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="824" cy="784" r="2.5" fill="#1d3557"/>
+<text x="810" y="788" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">D2</text>
+<text x="776" y="788" font-size="11" fill="#8f9bb0" text-anchor="end" font-weight="400">LED, leave</text>
+<circle cx="824" cy="828" r="7" fill="#00806a" stroke="#00806a" stroke-width="2"/>
+<circle cx="824" cy="828" r="2.5" fill="#1d3557"/>
+<text x="810" y="832" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">D15</text>
+<text x="776" y="832" font-size="11" fill="#c8d2e0" text-anchor="end" font-weight="400">GPIO15, switch only</text>
+<circle cx="824" cy="872" r="7" fill="#111111" stroke="#ffffff" stroke-width="2"/>
+<circle cx="824" cy="872" r="2.5" fill="#1d3557"/>
+<text x="810" y="876" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">GND</text>
+<circle cx="824" cy="916" r="7" fill="#e4002b" stroke="#e4002b" stroke-width="2"/>
+<circle cx="824" cy="916" r="2.5" fill="#1d3557"/>
+<text x="810" y="920" font-size="12" fill="#ffffff" text-anchor="end" font-weight="700">3V3</text>
+<rect x="910" y="290" width="210" height="212" rx="6" fill="#ffffff" stroke="#b0127a" stroke-width="2"/>
+<rect x="906" y="340" width="8" height="8" fill="#b0127a"/>
+<text x="920" y="348" font-size="12" fill="#111111" text-anchor="start" font-weight="700">SCL</text>
+<rect x="906" y="472" width="8" height="8" fill="#b0127a"/>
+<text x="920" y="480" font-size="12" fill="#111111" text-anchor="start" font-weight="700">SDA</text>
+<rect x="1116" y="384" width="8" height="8" fill="#e4002b"/>
+<text x="1110" y="392" font-size="12" fill="#111111" text-anchor="end" font-weight="700">VCC</text>
+<rect x="1116" y="428" width="8" height="8" fill="#111111"/>
+<text x="1110" y="436" font-size="12" fill="#111111" text-anchor="end" font-weight="700">GND</text>
+<text x="922" y="312" font-size="15" fill="#b0127a" text-anchor="start" font-weight="700">OLED</text>
+<text x="970" y="312" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">1.3" SH1106, I2C</text>
+<rect x="910" y="602" width="210" height="110" rx="6" fill="#ffffff" stroke="#d14900" stroke-width="2"/>
+<rect x="906" y="648" width="8" height="8" fill="#d14900"/>
+<text x="920" y="656" font-size="12" fill="#111111" text-anchor="start" font-weight="700">RXD</text>
+<rect x="906" y="692" width="8" height="8" fill="#d14900"/>
+<text x="920" y="700" font-size="12" fill="#111111" text-anchor="start" font-weight="700">TXD</text>
+<rect x="1116" y="648" width="8" height="8" fill="#d14900"/>
+<text x="1110" y="656" font-size="12" fill="#111111" text-anchor="end" font-weight="700">A+</text>
+<rect x="1116" y="692" width="8" height="8" fill="#d14900"/>
+<text x="1110" y="700" font-size="12" fill="#111111" text-anchor="end" font-weight="700">B-</text>
+<text x="922" y="622" font-size="15" fill="#d14900" text-anchor="start" font-weight="700">RS485</text>
+<text x="922" y="637" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">3.3V, auto-direction</text>
+<rect x="1056" y="598" width="8" height="8" fill="#111111"/>
+<text x="1060" y="620" font-size="11" fill="#111111" text-anchor="middle" font-weight="700">GND</text>
+<rect x="1092" y="598" width="8" height="8" fill="#e4002b"/>
+<text x="1096" y="620" font-size="11" fill="#111111" text-anchor="middle" font-weight="700">VCC</text>
+<rect x="1170" y="620" width="150" height="92" rx="6" fill="#ffffff" stroke="#d14900" stroke-width="2"/>
+<rect x="1166" y="648" width="8" height="8" fill="#d14900"/>
+<text x="1180" y="656" font-size="12" fill="#111111" text-anchor="start" font-weight="700">A</text>
+<rect x="1166" y="692" width="8" height="8" fill="#d14900"/>
+<text x="1180" y="700" font-size="12" fill="#111111" text-anchor="start" font-weight="700">B</text>
+<text x="1290" y="678" font-size="13" fill="#d14900" text-anchor="middle" font-weight="700">485s</text>
+<text x="1170" y="502" font-size="12" fill="#333" text-anchor="start" font-weight="400">The inverter's two-wire</text>
+<text x="1170" y="517" font-size="12" fill="#333" text-anchor="start" font-weight="400">RS485 terminal, marked 485s:</text>
+<text x="1170" y="532" font-size="12" fill="#333" text-anchor="start" font-weight="400">a twisted pair; if nothing</text>
+<text x="1170" y="547" font-size="12" fill="#333" text-anchor="start" font-weight="400">answers, swap A and B</text>
+<rect x="910" y="718" width="210" height="130" rx="6" fill="#ffffff" stroke="#6a3fb5" stroke-width="2" stroke-dasharray="7 5"/>
+<rect x="906" y="736" width="8" height="8" fill="#6a3fb5"/>
+<text x="920" y="744" font-size="12" fill="#111111" text-anchor="start" font-weight="700">IN</text>
+<text x="922" y="770" font-size="15" fill="#6a3fb5" text-anchor="start" font-weight="700">Relay module</text>
+<text x="922" y="789" font-size="15" fill="#6a3fb5" text-anchor="start" font-weight="700"></text>
+<text x="922" y="788" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">1-channel, 5V coil,</text>
+<text x="922" y="802" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">high-level trigger;</text>
+<text x="922" y="816" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">only if a relay is fitted</text>
+<rect x="1056" y="844" width="8" height="8" fill="#111111"/>
+<text x="1060" y="839" font-size="11" fill="#111111" text-anchor="middle" font-weight="700">GND</text>
+<rect x="1092" y="844" width="8" height="8" fill="#b26b00"/>
+<text x="1096" y="839" font-size="11" fill="#111111" text-anchor="middle" font-weight="700">VCC</text>
+<rect x="1116" y="736" width="8" height="8" fill="#6a3fb5"/>
+<text x="1110" y="744" font-size="11" fill="#111111" text-anchor="end" font-weight="700">COM</text>
+<line x1="1120" y1="740" x2="1156" y2="740" stroke="#6a3fb5" stroke-width="2" stroke-dasharray="5 4"/>
+<rect x="1116" y="762" width="8" height="8" fill="#6a3fb5"/>
+<text x="1110" y="770" font-size="11" fill="#111111" text-anchor="end" font-weight="700">NO</text>
+<line x1="1120" y1="766" x2="1156" y2="766" stroke="#6a3fb5" stroke-width="2" stroke-dasharray="5 4"/>
+<rect x="1116" y="788" width="8" height="8" fill="#6a3fb5"/>
+<text x="1110" y="796" font-size="11" fill="#111111" text-anchor="end" font-weight="700">NC</text>
+<line x1="1120" y1="792" x2="1156" y2="792" stroke="#6a3fb5" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="1164" y="744" font-size="11" fill="#333" text-anchor="start" font-weight="400">to the CT and changeover</text>
+<text x="1164" y="758" font-size="11" fill="#333" text-anchor="start" font-weight="400">wiring, as on the old box</text>
+<text x="1164" y="772" font-size="11" fill="#333" text-anchor="start" font-weight="400">(not drawn)</text>
+<rect x="150" y="490" width="180" height="408" rx="6" fill="#ffffff" stroke="#00806a" stroke-width="2"/>
+<text x="162" y="514" font-size="13" fill="#00806a" text-anchor="start" font-weight="700">Navigation</text>
+<text x="162" y="530" font-size="13" fill="#00806a" text-anchor="start" font-weight="700">module, 8-pin</text>
+<text x="162" y="574" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">5-way joystick</text>
+<text x="162" y="588" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">+ SET and RST</text>
+<text x="162" y="602" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400"></text>
+<text x="162" y="616" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">plain switches</text>
+<text x="162" y="630" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">to COM:</text>
+<text x="162" y="644" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">no resistors,</text>
+<text x="162" y="658" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">no VCC pin</text>
+<rect x="326" y="516" width="8" height="8" fill="#00806a"/>
+<text x="320" y="524" font-size="12" fill="#111111" text-anchor="end" font-weight="700">UP</text>
+<rect x="326" y="604" width="8" height="8" fill="#00806a"/>
+<text x="320" y="612" font-size="12" fill="#111111" text-anchor="end" font-weight="700">DWN</text>
+<rect x="326" y="648" width="8" height="8" fill="#00806a"/>
+<text x="320" y="656" font-size="12" fill="#111111" text-anchor="end" font-weight="700">LFT</text>
+<rect x="326" y="692" width="8" height="8" fill="#00806a"/>
+<text x="320" y="700" font-size="12" fill="#111111" text-anchor="end" font-weight="700">RHT</text>
+<rect x="326" y="736" width="8" height="8" fill="#00806a"/>
+<text x="320" y="744" font-size="12" fill="#111111" text-anchor="end" font-weight="700">MID</text>
+<rect x="326" y="780" width="8" height="8" fill="#00806a"/>
+<text x="320" y="788" font-size="12" fill="#111111" text-anchor="end" font-weight="700">SET</text>
+<rect x="326" y="868" width="8" height="8" fill="#111111"/>
+<text x="320" y="876" font-size="12" fill="#111111" text-anchor="end" font-weight="700">COM</text>
+<rect x="326" y="824" width="8" height="8" fill="#00806a"/>
+<text x="320" y="832" font-size="12" fill="#111111" text-anchor="end" font-weight="700">RST</text>
+<text x="480" y="568" font-size="11" fill="#d14900" text-anchor="end" font-weight="400">DE+RE, MAX485 only</text>
+<rect x="150" y="956" width="180" height="84" rx="6" fill="#ffffff" stroke="#b26b00" stroke-width="2"/>
+<text x="162" y="980" font-size="13" fill="#b26b00" text-anchor="start" font-weight="700">5V supply</text>
+<text x="162" y="996" font-size="13" fill="#b26b00" text-anchor="start" font-weight="700">at least 1A</text>
+<rect x="326" y="978" width="8" height="8" fill="#b26b00"/>
+<text x="320" y="986" font-size="11" fill="#111111" text-anchor="end" font-weight="700">+5V</text>
+<rect x="326" y="1014" width="8" height="8" fill="#111111"/>
+<text x="320" y="1022" font-size="11" fill="#111111" text-anchor="end" font-weight="700">GND</text>
+<text x="150" y="1060" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">or a USB charger in the</text>
+<text x="150" y="1074" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">ESP32's USB socket instead</text>
+<text x="150" y="1088" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">(see power.svg)</text>
+<text x="516" y="908" font-size="11" fill="#b26b00" text-anchor="end" font-weight="700">5V → VIN</text>
+<text x="560" y="1010" font-size="11" fill="#b26b00" text-anchor="start" font-weight="700">5V from VIN → relay VCC</text>
+<text x="560" y="1040" font-size="11" fill="#00806a" text-anchor="start" font-weight="700">navigation RST → GPIO15 (Back)</text>
+<line x1="878" y1="872" x2="878" y2="890.0" stroke="#111111" stroke-width="2"/><line x1="878" y1="898.0" x2="878" y2="916" stroke="#e4002b" stroke-width="2"/>
+<path d="M867 886.0 Q878 893.0 889 886.0" fill="none" stroke="#111" stroke-width="2.5"/><line x1="867" y1="898.0" x2="889" y2="898.0" stroke="#111" stroke-width="2.5"/><text x="865" y="909.0" font-size="12" fill="#e4002b" text-anchor="end" font-weight="700">+</text>
+
+<line x1="908" y1="872" x2="908" y2="890.0" stroke="#111111" stroke-width="2"/><line x1="908" y1="898.0" x2="908" y2="916" stroke="#e4002b" stroke-width="2"/>
+<line x1="897" y1="890.0" x2="919" y2="890.0" stroke="#111" stroke-width="2.5"/><line x1="897" y1="898.0" x2="919" y2="898.0" stroke="#111" stroke-width="2.5"/>
+<text x="864" y="940" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">1000µF 10V + 100nF, close to</text>
+<text x="864" y="954" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">the ESP32 (stripe / - to GND)</text>
+<text x="1426" y="909" font-size="11" fill="#e4002b" text-anchor="end" font-weight="700">3V3 rail</text>
+<text x="1426" y="865" font-size="11" fill="#111111" text-anchor="end" font-weight="700">GND rail</text>
+<rect x="20" y="110" width="450" height="358" rx="8" fill="#f6f7f9" stroke="#d0d4da"/>
+<text x="34" y="134" font-size="14" fill="#111111" text-anchor="start" font-weight="700">Notes</text>
+<text x="34" y="156" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Power: 5V into VIN and GND, or a USB charger in the USB socket</text>
+<text x="34" y="172" font-size="12" fill="#333" text-anchor="start" font-weight="400">    - one, not both. Never feed 3V3.</text>
+<text x="34" y="192" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  A dot joins wires; a hop crosses without joining.</text>
+<text x="34" y="212" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Pins are named as printed on each module; their order on your</text>
+<text x="34" y="228" font-size="12" fill="#333" text-anchor="start" font-weight="400">    module may differ.</text>
+<text x="34" y="248" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Navigation keys are plain switches to COM, no resistors. Never</text>
+<text x="34" y="264" font-size="12" fill="#333" text-anchor="start" font-weight="400">    wire its RST to the ESP32's EN pin; nothing with a pull-up on</text>
+<text x="34" y="280" font-size="12" fill="#333" text-anchor="start" font-weight="400">    GPIO12.</text>
+<text x="34" y="300" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  RS485 module at 3.3V (MAX3485 or auto-direction). MAX485</text>
+<text x="34" y="316" font-size="12" fill="#333" text-anchor="start" font-weight="400">    boards with DE/RE: DE+RE → GPIO33.</text>
+<text x="34" y="336" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Relay (dashed box) only on a box that switches a CT: a 5V</text>
+<text x="34" y="352" font-size="12" fill="#333" text-anchor="start" font-weight="400">    module with a high-level trigger (set its H/L jumper to H);</text>
+<text x="34" y="368" font-size="12" fill="#333" text-anchor="start" font-weight="400">    GPIO4 high = energised. Then turn on SofarRTU2TCP &gt; Relay</text>
+<text x="34" y="384" font-size="12" fill="#333" text-anchor="start" font-weight="400">    fitted.</text>
+<text x="34" y="404" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  GPIO5, 13, 18, 19, 23: spare (AlphaRTU2TCP's W5500 pins).</text>
+</svg>

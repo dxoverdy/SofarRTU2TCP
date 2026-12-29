@@ -9,6 +9,10 @@ Copied from AlphaRTU2TCP at commit `1266f76` (2026-12-21), plus changes made in 
 - ModbusRtu (2026-12-21): replies to functions 0x01-0x04 are sized by their byte count (only 0x03
   before), plus any manufacturer codes a project lists in `RTU_BYTE_COUNTED_VENDOR_FUNCTIONS`
   (config.h) - Sofar's 0x42 and 0x49 here; none in AlphaRTU2TCP, which is unaffected.
+- ModbusRtu (2026-12-21, from a contract review of the RS485 link): every request first waits for the
+  line to be quiet for 3.5 characters (the Modbus frame gap), discarding stale bytes; the command gap
+  can be set at run time (`setMinInterval`; AlphaRTU2TCP ties it to the inverter model, Sofar keeps
+  `RS485_MIN_COMMAND_INTERVAL_MS`); `transact()`'s reply buffer must hold `MAX_PDU` bytes.
 
 ## Identical in both (keep them that way)
 
@@ -35,11 +39,12 @@ Copied from AlphaRTU2TCP at commit `1266f76` (2026-12-21), plus changes made in 
 | `src/Settings.cpp/.h`, `src/main.cpp` | Sofar's settings (NVS namespace `s2t`), no AlphaESS clock sync; battery control and the four periods |
 | `include/config.h`, `include/pins.h` | Sofar defaults (slave 0x01, writes off); no W5500; `PIN_CT_RELAY` on GPIO4 (the W5500's INT pin in AlphaRTU2TCP) |
 | `tools/panel-sim/` | Stubs and tour for the Sofar menus |
+| `docs/make_pinouts.py` | The same drawing pieces (board, module boxes, wire sheet with hops and joint dots); Sofar's pin lists, power (5V, no DB9) and wiring layout (RS485 to the 485s terminal, relay, no W5500) |
 
 ## Left out on purpose
-The W5500 Ethernet bridge (`src/EthBridge.cpp/.h`), forwarding to an inverter's own Modbus TCP
-server, and AlphaRTU2TCP's pinout/wiring diagram script: the ME3000SP has no LAN port (removed
-2026-12-21).
+The W5500 Ethernet bridge (`src/EthBridge.cpp/.h`) and forwarding to an inverter's own Modbus TCP
+server: the ME3000SP has no LAN port (removed 2026-12-21).  Also AlphaRTU2TCP's DB9 power and
+hold-up drawings (power.svg here is 5V; no holdup.svg or w5500.svg).
 
 ## New here
 
