@@ -491,7 +491,12 @@ namespace
 		const control::Status& st = control::status();
 		const control::Guard guard = control::guard();
 		if (guard != control::Guard::none) snprintf(right, sizeof(right), "%s", control::guardName(guard));
-		else snprintf(right, sizeof(right), "%s%s", control::reasonName(st.reason), st.held ? " held" : "");
+		else
+		{
+			char why[COLS - 5];		// Room for " held"
+			control::reasonText(why, sizeof(why));
+			snprintf(right, sizeof(right), "%s%s", why, st.held ? " held" : "");
+		}
 		drawRow(1, "Why", right);
 		control::replyShort(line, sizeof(line));
 		drawRow(2, "Reply", line);
@@ -705,6 +710,7 @@ namespace
 	Period& periodAt(uint8_t arg)
 	{
 		Settings& s = settings::get();
+		if (arg >= 2 * PERIODS) arg = 0;		// Never past the arrays
 		return arg < PERIODS ? s.charge[arg] : s.discharge[arg - PERIODS];
 	}
 
@@ -737,11 +743,12 @@ namespace
 
 	void openPeriod(uint8_t arg)
 	{
-		static const char* const TITLES[] = { "Charge 1", "Charge 2", "Discharge 1", "Discharge 2" };
 		const Period& p = periodAt(arg);
 		const bool charge = arg < PERIODS;
 		periodEditing = arg;
-		newEditor(TITLES[arg], periodEdited);
+		char title[COLS + 1];
+		snprintf(title, sizeof(title), "%s %u", charge ? "Charge" : "Discharge", arg % PERIODS + 1);
+		newEditor(title, periodEdited);
 		addField("Use", FieldKind::choice, p.enabled ? 1 : 0, 0, 1, 1, true, ':', ON_OFF);
 		addPeriod("Time", p.start / 60, p.start % 60, p.end / 60, p.end % 60);
 		addField("Power", FieldKind::watts, p.watts, 100, CONTROL_MAX_WATTS, 100);
@@ -750,6 +757,17 @@ namespace
 	}
 
 	void openBatteryStatus(uint8_t) { openPage(PageId::battery); }
+
+	// Battery menu: how many periods of each kind are on.  arg is the submenu's openSub number:
+	// SUB_CHARGE or SUB_DISCHARGE (anything else counts charge, never past the array).
+	constexpr uint8_t SUB_CHARGE = 3, SUB_DISCHARGE = 4;
+	void periodsValue(uint8_t arg, char* out, size_t size)
+	{
+		const uint8_t first = arg == SUB_DISCHARGE ? PERIODS : 0;
+		uint8_t on = 0;
+		for (uint8_t i = 0; i < PERIODS; i++) on += periodAt(first + i).enabled ? 1 : 0;
+		snprintf(out, size, "%u on", on);
+	}
 
 	// Limits: the box's own charge ceiling and floor, and what a discharge does at the floor.
 	const char* const FLOOR_ACTIONS[] = { "Standby", "Auto" };
@@ -1171,15 +1189,28 @@ namespace
 	const Item BATTERY_ITEMS[] = {
 		{ "Control", openControl, 0, controlValue },
 		{ "Now", openNow, 0, nowValue },
-		{ "Charge 1", openPeriod, 0, periodValue },
-		{ "Charge 2", openPeriod, 1, periodValue },
-		{ "Discharge 1", openPeriod, 2, periodValue },
-		{ "Discharge 2", openPeriod, 3, periodValue },
+		{ "Charge times", openSub, SUB_CHARGE, periodsValue },
+		{ "Discharge times", openSub, SUB_DISCHARGE, periodsValue },
 		{ "Limits", openLimits, 0, limitsValue },
 		{ "Relay", openRelay, 0, relayValue },
 		{ "Status", openBatteryStatus, 0, nullptr },
 	};
 	const Menu BATTERY_MENU = { "Battery", BATTERY_ITEMS, sizeof(BATTERY_ITEMS) / sizeof(BATTERY_ITEMS[0]), nullptr, nullptr };
+
+	// The periods (PERIODS of each, Settings.h); arg indexes charge 0-4, then discharge 0-4.
+	static_assert(PERIODS == 5, "the period menus below list five of each");
+	const Item CHARGE_ITEMS[] = {
+		{ "Charge 1", openPeriod, 0, periodValue }, { "Charge 2", openPeriod, 1, periodValue },
+		{ "Charge 3", openPeriod, 2, periodValue }, { "Charge 4", openPeriod, 3, periodValue },
+		{ "Charge 5", openPeriod, 4, periodValue },
+	};
+	const Menu CHARGE_MENU = { "Charge times", CHARGE_ITEMS, PERIODS, nullptr, nullptr };
+	const Item DISCHARGE_ITEMS[] = {
+		{ "Discharge 1", openPeriod, 5, periodValue }, { "Discharge 2", openPeriod, 6, periodValue },
+		{ "Discharge 3", openPeriod, 7, periodValue }, { "Discharge 4", openPeriod, 8, periodValue },
+		{ "Discharge 5", openPeriod, 9, periodValue },
+	};
+	const Menu DISCHARGE_MENU = { "Discharge times", DISCHARGE_ITEMS, PERIODS, nullptr, nullptr };
 
 	const Item WIFI_ITEMS[] = {
 		{ "Status", openWifiStatus, WIFI_STATUS, wifiValue },
@@ -1193,7 +1224,7 @@ namespace
 
 	void openSub(uint8_t which)
 	{
-		static const Menu* const SUBS[] = { &DEVICE_MENU, &WIFI_MENU, &BATTERY_MENU };
+		static const Menu* const SUBS[] = { &DEVICE_MENU, &WIFI_MENU, &BATTERY_MENU, &CHARGE_MENU, &DISCHARGE_MENU };
 		openMenu(SUBS[which]);
 	}
 

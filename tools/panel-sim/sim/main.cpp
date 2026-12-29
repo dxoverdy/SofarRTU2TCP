@@ -123,10 +123,11 @@ int main(int argc, char** argv)
 	press(Key::set); press(Key::up); snap("Control: On", 1200);
 	press(Key::set); snap("Reminder: Passive mode first", 2500, "battery-control-on");
 	press(Key::set); tick(1500); snap("Control on", 1500);
-	presses(Key::down, 2); press(Key::set); snap("Charge 1: Economy 7", 2500, "battery-period");
-	press(Key::back); press(Key::up); press(Key::set); snap("Now: override the schedule", 2200, "battery-now");
+	presses(Key::down, 2); press(Key::set); snap("Charge times: five periods", 2000, "battery-charge-periods");
+	press(Key::set); snap("Charge 1: Economy 7", 2500, "battery-period");
+	press(Key::back); press(Key::back); press(Key::up); press(Key::set); snap("Now: override the schedule", 2200, "battery-now");
 	press(Key::back);
-	presses(Key::down, 5); press(Key::set); snap("Limits: ceiling, floor, at the floor", 2500, "battery-limits");
+	presses(Key::down, 3); press(Key::set); snap("Limits: ceiling, floor, at the floor", 2500, "battery-limits");
 	press(Key::back);
 	press(Key::down); press(Key::set); snap("CT relay: what each pin state means", 2500, "battery-relay");
 	press(Key::back);

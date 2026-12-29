@@ -21,7 +21,7 @@ struct Period
 	uint8_t soc = 100;			// Charge: stop at.  Discharge: stop at (floor).
 };
 
-constexpr uint8_t PERIODS = 2;	// Of each kind
+constexpr uint8_t PERIODS = 5;	// Of each kind
 
 struct Settings
 {
@@ -50,8 +50,11 @@ struct Settings
 	bool relayStandby = true;		// CT relay on = battery standby, off = back to the schedule (old sketch)
 	// Economy 7 as the old Node-RED flow did it (00:35-07:25, 2000 W, to 100%), widened to the
 	// 00:30-07:30 window.  The others start off.
-	Period charge[PERIODS] = { { true, 30, 450, 2000, 100 }, { false, 13 * 60, 16 * 60, 2000, 100 } };
-	Period discharge[PERIODS] = { { false, 16 * 60, 19 * 60, 3000, 20 }, { false, 19 * 60, 22 * 60, 3000, 20 } };
+	// The others start off (00:00-00:00 = never, until a time is set).
+	Period charge[PERIODS] = { { true, 30, 450, 2000, 100 }, { false, 0, 0, 2000, 100 }, { false, 0, 0, 2000, 100 },
+							   { false, 0, 0, 2000, 100 }, { false, 0, 0, 2000, 100 } };
+	Period discharge[PERIODS] = { { false, 0, 0, 3000, 20 }, { false, 0, 0, 3000, 20 }, { false, 0, 0, 3000, 20 },
+								  { false, 0, 0, 3000, 20 }, { false, 0, 0, 3000, 20 } };
 };
 
 namespace settings

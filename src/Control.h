@@ -45,7 +45,7 @@ namespace control
 	// The numbers are what the Modbus TCP registers use.
 	// batterySave is only ever an override: the box then asks for Auto or Standby (see guard).
 	enum class Action : uint8_t { none = 0, autoMode = 1, charge = 2, discharge = 3, standby = 4, batterySave = 5 };
-	enum class Reason : uint8_t { off = 0, manual, charge1, charge2, discharge1, discharge2, outside, noClock, noData, relay };
+	enum class Reason : uint8_t { off = 0, manual, charge, discharge, outside, noClock, noData, relay };	// charge/discharge: Status::period
 	// What the guard on Auto is doing: keeping the battery off the floor (minSoc), under the
 	// ceiling (maxSoc), or never discharging (battery save).
 	enum class Guard : uint8_t { none = 0, floor, ceiling, batterySave };
@@ -55,6 +55,7 @@ namespace control
 		Action action = Action::none;		// What the box is asking the inverter for
 		uint16_t watts = 0;
 		Reason reason = Reason::off;
+		uint8_t period = 0;					// With Reason::charge / discharge: which, 1-PERIODS
 		bool held = false;					// A period's target was reached: holding in standby
 		bool replied = false;				// The last command got a 0x42 reply
 		bool accepted = false;				// ...and the inverter took it (accepted or busy)
@@ -80,7 +81,8 @@ namespace control
 	Guard guard();							// What the guard on Auto is doing now
 	const char* guardName(Guard g);			// "floor"
 	const char* actionName(Action a);		// "Charge"
-	const char* reasonName(Reason r);		// "Charge 1"
+	const char* reasonName(Reason r);		// "Charge" (no period number)
+	void reasonText(char* out, size_t size);	// Why, now: "Charge 3", "no period", "manual"...
 	void describe(char* out, size_t size);	// "Charge 2000W" / "Off" - for the panel
 	void replyText(char* out, size_t size);	// The last reply in words
 	void replyShort(char* out, size_t size);	// The same in 21 characters: "OK +chg +dis", "Not Passive mode!"
@@ -90,7 +92,7 @@ namespace control
 
 	// Modbus TCP registers (see docs/CONTROL.md for the map).
 	constexpr uint16_t CONTROL_REG_FIRST = 0xA000;
-	constexpr uint16_t CONTROL_REG_LAST = 0xA023;	// 0xA000-0xA00F status/settings, 0xA010- periods
+	constexpr uint16_t CONTROL_REG_LAST = 0xA051;	// 0xA000-0xA010 status/settings, 0xA020- the periods
 	bool isControlRegister(uint16_t reg);
 	uint16_t readRegister(uint16_t reg);
 	// Returns 0 if the value is acceptable (and, with apply, stores it), else a Modbus exception code.

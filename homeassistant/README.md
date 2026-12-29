@@ -15,7 +15,7 @@ find-and-replace of `alpha_` with `sofar_` carries the dashboards across:
 2. `sofar-dashboard.yaml` - from `reference-alphartu2tcp/alpha-dashboard.yaml` with the prefix
    changed; drop what the ME3000SP doesn't have, and replace the **Dispatch** tab with one for the
    box's control registers at 0xA000 (control on/off, manual override incl. battery save, limits,
-   the CT relay as a `switch` on 0xA00A - replacing his old relay button - the four periods - see
+   the CT relay as a `switch` on 0xA00A - replacing his old relay button - the ten periods - see
    [docs/CONTROL.md](../docs/CONTROL.md)).  Registers and scales: [docs/REGISTERS.md](../docs/REGISTERS.md).
 3. Where the old setup's dashboards (the reference repo, below) show something his household relies
    on, keep it.

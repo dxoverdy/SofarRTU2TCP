@@ -14,7 +14,7 @@ survey, CLAUDE.md).
 ![The panel](docs/panel/tour.gif)
 
 ## What it does
-- **Battery control** ([docs/CONTROL.md](docs/CONTROL.md)): two charge and two discharge periods,
+- **Battery control** ([docs/CONTROL.md](docs/CONTROL.md)): five charge and five discharge periods,
   each on or off, in GMT all year by default (as Economy 7 meters - no BST shifting), run by the box itself with Sofar's passive-mode commands -
   e.g. Economy 7: charge 00:30-07:30 at 2000 W to 100%, then hold the battery full (house on the
   grid) until 07:30.  The inverter's reply says whether each command was taken.  Needs the inverter
@@ -63,7 +63,7 @@ after 2 minutes without a key (configurable); **any key wakes it**, and that fir
 nothing else.
 
 - **Battery** ([docs/CONTROL.md](docs/CONTROL.md)): *Control* on/off; *Now* - override the schedule
-  (Schedule, Auto, Charge, Discharge, Standby, Battery save); *Charge 1/2*, *Discharge 1/2* - on/off,
+  (Schedule, Auto, Charge, Discharge, Standby, Battery save); *Charge times* / *Discharge times* - five each (Charge 1-5, Discharge 1-5): on/off,
   HH:MM-HH:MM, power, charge to / down to %; *Limits* - max charge (100%), min charge (10%), and at
   the min: Standby or Auto; *Relay* - *Low: CT on* / *High: CT cut*, and whether high also puts the
   battery in standby (if fitted); *Status*.
@@ -129,7 +129,7 @@ integration for readings, switches (control, CT relay) and numbers (limits, peri
   survey).
 - `tools/control-test/build.sh` - runs the real control code against a fake inverter through a
   simulated night, limits, the floor guard, battery save, the CT relay, overrides, refusals and
-  dropouts (83 checks).
+  dropouts, all five periods (90 checks).
 - `tools/panel-sim/build.sh` - renders the panel pictures from the real `Ui.cpp`.
 
 ## Building
@@ -145,22 +145,86 @@ confuse `.local` addresses) and set *Relay fitted* on the one with the relay.  B
 box's flash.  Update each over WiFi with
 `pio run -e esp32-ota -t upload --upload-port <name>.local`.  In Home Assistant: one Modbus hub per box.
 
-### Wiring
-As AlphaRTU2TCP's ESP32 + RS485 module + OLED + keys, without the W5500.  `include/pins.h` is the
-source of truth:
+## Building the box
 
-| ESP32 | To |
+### Parts
+| Part | Notes |
 |---|---|
-| GPIO16 (RX2) / GPIO17 (TX2) | RS485 module RO / DI (TXD / RXD on auto-direction modules) |
-| GPIO33 | RS485 module DE + RE (leave unconnected on an auto-direction module) |
-| GPIO21 / GPIO22 | OLED SDA / SCL (SH1106, 3.3V) |
-| GPIO32, 25, 26, 27, 14 | Keys up, down, left, right, mid (switches to GND) |
-| GPIO12 / GPIO15 | SET / Back (RST on the module) - switches to GND only, nothing with a pull-up |
-| GPIO4 | The CT relay driver, if fitted (high = energised = CT cut) |
-| GPIO2 | On-board LED (flashes with RS485 traffic) |
+| ESP32 board: **30-pin DevKit V1** or **38-pin DevKitC-style** | ESP-WROOM-32.  Same firmware and GPIOs on both (`board = esp32doit-devkit-v1`) |
+| **RS485 module, 3.3V** | MAX3485, or an auto-direction "TTL to RS485" board (TXD / RXD / VCC / GND, A+ / B-).  A 5V MAX485 board with DE/RE works too (DE+RE → GPIO33) but is less reliable at 3.3V - the old Sofar2mqtt's notes say the same |
+| **1.3" OLED, SH1106, I2C**, 4-pin | VCC / GND / SCL / SDA, at 3.3V |
+| **5-way navigation module, 8-pin** | UP / DWN / LFT / RHT / MID / SET / RST / COM: plain switches to COM, **no VCC pin, no resistors** |
+| **Relay module** - only for a box that switches a CT | 1-channel, 5V coil, **high-level trigger** (or an H/L jumper set to H), COM / NO / NC contacts |
+| 1000µF 10V electrolytic + 100nF ceramic | Across 3V3 and GND, close to the ESP32: rides out WiFi's current bursts |
+| **5V supply, at least 1A** | A plug-in 5V PSU into VIN / 5V, or a USB charger into the USB socket (as the old box), or a buck set to 5V from a higher DC supply |
+| Twisted pair | To the inverter's 485s terminal |
 
-RS485 A/B to the inverter's RS485 terminals (if nothing answers, swap A and B).  Power: USB or a 3.3V
-buck for now - whether the ME3000SP has a usable supply isn't known yet.
+### Power
+**One 5V source at a time** - never USB and the VIN / 5V pin together, and never feed the 3V3 pin.
+The ESP32 board's own regulator makes 3.3V for itself, the RS485 module and the OLED; the relay
+module runs on the 5V.  The box draws about 0.3-0.4W, plus about 0.4W while a relay is energised.
+Whether the ME3000SP has a usable 5V or 12V supply isn't known yet - a plug-in supply for now.
+
+![Power: a 5V supply into VIN / 5V, or USB](docs/power.svg)
+
+### Wiring
+Both boards use the same GPIOs (`include/pins.h`); only where the pins sit differs.  Each drawing
+shows every module and every wire, seen from above with USB at the bottom.  Some clones order their
+pins differently - check against the printing on your board.
+
+**30-pin ESP32 DevKit V1**
+
+![Complete wiring, 30-pin DevKit V1](docs/wiring-30pin.svg)
+
+**38-pin DevKitC-style board**
+
+![Complete wiring, 38-pin DevKitC-style board](docs/wiring-38pin.svg)
+
+| Module | Module pin | ESP32 |
+|---|---|---|
+| RS485 | TXD / RXD (auto-direction boards; RO / DI on MAX485) | GPIO16 (RX2) / GPIO17 (TX2) |
+| | DE + RE (MAX485 boards only) | GPIO33 |
+| | VCC / GND | 3V3 / GND |
+| | A+ / B- | The inverter's **485s** terminal, A / B |
+| OLED | SCL / SDA | GPIO22 / GPIO21 |
+| | VCC / GND | 3V3 / GND |
+| Navigation | UP / DWN / LFT / RHT / MID | GPIO32 / 25 / 26 / 27 / 14 |
+| | SET / RST (used as Back) | GPIO12 / GPIO15 |
+| | COM | GND |
+| Relay (if fitted) | IN | GPIO4 |
+| | VCC / GND | VIN (30-pin) or 5V (38-pin) / GND |
+| | COM / NO / NC | The CT and changeover wiring, as on the old box |
+| 5V supply | + / - | VIN (30-pin) or 5V (38-pin) / GND - or USB instead |
+| Capacitors | 1000µF (+) and 100nF | Across 3V3 and GND, close to the ESP32; stripe (-) to GND |
+
+Left empty: EN, GPIO0 (BOOT), GPIO1 / 3 (USB serial), GPIO2 (the on-board LED, which the firmware
+flashes with RS485 traffic), the flash pins on the 38-pin board (SD0-SD3, CMD, CLK), and the spare
+GPIO5, 13, 18, 19, 23 (AlphaRTU2TCP's W5500 pins), 34, 35, 36, 39 (input only).
+
+**Pin-by-pin references:** [30-pin pinout](docs/pinout-30pin.svg) · [38-pin pinout](docs/pinout-38pin.svg).
+
+**Notes**
+- **GPIO12 and GPIO15 are strapping pins** (read at power-on): SET and Back are plain switches to
+  GND, so they're safe.  Never put anything with a pull-up resistor on GPIO12 - the board won't start.
+- **Don't wire the navigation module's RST to the ESP32's EN pin** - it's used as Back (GPIO15).
+- **The RS485 module runs at 3.3V**: a 5V module puts 5V on GPIO16.  An auto-direction module needs
+  no DE/RE wire; GPIO33 is driven anyway and can be left unconnected.
+- **The inverter end**: A and B to the ME3000SP's two-wire RS485 terminal marked **485s** (the old
+  Sofar2mqtt's connection).  If the box can't find the inverter (*Search ...* on the Overview), swap
+  A and B.  9600 baud, address 1 - the inverter's defaults (*Settings > 5. Set Communication Addr.*).
+- **The relay** is driven high to energise (`PIN_CT_RELAY`, active high, as the old sketch), so the
+  module must trigger on a high input.  The firmware sets GPIO4 straight after power-on, before
+  WiFi, from the saved state.  Only on a box with *SofarRTU2TCP > Relay fitted*; otherwise leave
+  GPIO4 empty (the firmware holds it low).
+- **Capacitors**: the 1000µF is polarised - stripe (-) to GND.  Fit both right at the ESP32's 3V3
+  and GND pins.
+- **Wire the power directly**: short, solid connections from the supply to the board.  On
+  AlphaRTU2TCP, breadboard rails and jumpers lost enough voltage for the ESP32 to reset as WiFi
+  started (*brownout* in the log).
+
+The drawings are generated by `docs/make_pinouts.py` (AlphaRTU2TCP's, adapted): edit its pin lists
+and run `python3 docs/make_pinouts.py` if you change `include/pins.h`.  It warns about any wire that
+ends on another without a joint dot.
 
 Licence: GPL-3.0.  The old Sofar2mqtt is by Colin McGerty, with the 2.0 rewrite by Adam Hill and
 hybrid support by Rich Platts.

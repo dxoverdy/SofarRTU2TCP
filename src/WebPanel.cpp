@@ -221,6 +221,8 @@ $('up').onclick=async()=>{const f=$('fw').files[0],u=$('ust');if(!f)return;if(!c
 		const bus::Stats& st = bus::stats();
 		const inverter::Snapshot& snap = inverter::snapshot();
 		const control::Status& cs = control::status();
+		char why[24];
+		control::reasonText(why, sizeof(why));
 		char reply[64];
 		control::replyText(reply, sizeof(reply));
 		snprintf(json, sizeof(json),
@@ -249,7 +251,7 @@ $('up').onclick=async()=>{const f=$('fw').files[0],u=$('ust');if(!f)return;if(!c
 				 static_cast<long>(snap.loadWatts), static_cast<long>(snap.solarWatts), snap.gridDeciVolts / 10.0,
 				 snap.batteryCentiVolts / 100.0, snap.batteryTemp, snap.inverterTemp, snap.countdownSeconds,
 				 snap.importTodayCentiKwh / 100.0, snap.exportTodayCentiKwh / 100.0,
-				 control::enabled() ? "true" : "false", control::actionName(cs.action), cs.watts, control::reasonName(cs.reason),
+				 control::enabled() ? "true" : "false", control::actionName(cs.action), cs.watts, why,
 				 cs.held ? "true" : "false", control::overrideAction() == control::Action::none ? "schedule" : control::actionName(control::overrideAction()),
 				 control::clockValid() ? "true" : "false", reply, cs.statusWord, static_cast<unsigned long>(cs.commands),
 				 static_cast<unsigned long>(cs.refused), static_cast<unsigned long>(cs.heartbeats),
@@ -371,6 +373,8 @@ $('up').onclick=async()=>{const f=$('fw').files[0],u=$('ust');if(!f)return;if(!c
 			}
 		}
 		const control::Status& cs = control::status();
+		char why[24];
+		control::reasonText(why, sizeof(why));
 		char reply[64], json[400];
 		control::replyText(reply, sizeof(reply));
 		snprintf(json, sizeof(json),
@@ -378,7 +382,7 @@ $('up').onclick=async()=>{const f=$('fw').files[0],u=$('ust');if(!f)return;if(!c
 				 "\"reason\":\"%s\",\"held\":%s,\"guard\":\"%s\",\"relay\":%s,\"lastReply\":\"%s\"}",
 				 control::enabled() ? "true" : "false",
 				 control::overrideAction() == control::Action::none ? "schedule" : control::actionName(control::overrideAction()),
-				 control::overrideWatts(), control::actionName(cs.action), cs.watts, control::reasonName(cs.reason),
+				 control::overrideWatts(), control::actionName(cs.action), cs.watts, why,
 				 cs.held ? "true" : "false", control::guardName(control::guard()), ctrelay::on() ? "true" : "false", reply);
 		sendJson(json);
 	}

@@ -128,7 +128,10 @@ namespace
 		char what[24];
 		if (action == Action::charge || action == Action::discharge) snprintf(what, sizeof(what), "%s %uW", control::actionName(action), watts);
 		else snprintf(what, sizeof(what), "%s", control::actionName(action));
-		LOGF("Control: %s (%s) -> %s", what, control::reasonName(reason),
+		char why[24];
+		control::reasonText(why, sizeof(why));
+		(void)reason;
+		LOGF("Control: %s (%s) -> %s", what, why,
 			 r == ModbusResult::ok ? text : r == ModbusResult::exception ? "Modbus exception" : modbusResultName(r));
 		if (r == ModbusResult::exception) LOGF("Control: exception code %u", exception);
 		inverter::refreshSoon();
@@ -163,6 +166,7 @@ namespace
 		uint16_t watts;
 		Reason reason;
 		bool held;
+		uint8_t period = 0;		// 1-PERIODS for Reason::charge / discharge
 	};
 
 	// Auto, kept within the box's limits.  The inverter's own Auto knows nothing of minSoc/maxSoc,
@@ -299,7 +303,10 @@ namespace
 			found = true;
 			if (!s.valid) return { Action::none, 0, Reason::noData, false };	// Keep whatever was asked
 			const uint8_t target = p.soc < set.maxSoc ? p.soc : set.maxSoc;
-			want = chargeTo(target, p.watts, i == 0 ? Reason::charge1 : Reason::charge2, chargeHeld[i], i == 0 ? "charge 1" : "charge 2");
+			char what[16];
+			snprintf(what, sizeof(what), "charge %u", i + 1);
+			want = chargeTo(target, p.watts, Reason::charge, chargeHeld[i], what);
+			want.period = static_cast<uint8_t>(i + 1);
 		}
 		for (uint8_t i = 0; i < PERIODS; i++)
 		{
@@ -313,8 +320,10 @@ namespace
 			found = true;
 			if (!s.valid) return { Action::none, 0, Reason::noData, false };
 			const uint8_t floor = p.soc > set.minSoc ? p.soc : set.minSoc;
-			want = dischargeTo(floor, p.watts, i == 0 ? Reason::discharge1 : Reason::discharge2, dischargeHeld[i],
-							   i == 0 ? "discharge 1" : "discharge 2");
+			char what[16];
+			snprintf(what, sizeof(what), "discharge %u", i + 1);
+			want = dischargeTo(floor, p.watts, Reason::discharge, dischargeHeld[i], what);
+			want.period = static_cast<uint8_t>(i + 1);
 		}
 		if (found) return want;
 		if (ctrelay::on() && set.relayStandby)
@@ -346,6 +355,7 @@ namespace
 	{
 		const Want want = decide();
 		st.reason = want.reason;
+		st.period = want.period;
 		if (want.action == Action::none)
 		{
 			return;		// No readings yet inside a period: leave the inverter as it is
@@ -408,10 +418,11 @@ namespace control
 			{
 				// Leave the inverter doing its own thing rather than stuck in charge/standby.
 				LOGF("Control: turned off - sending Auto once");
+				st.reason = Reason::off;
+				st.period = 0;
 				if (inverter::online()) send(Action::autoMode, 0, Reason::off);
 				sentAction = Action::none;
 				st.action = Action::none;
-				st.reason = Reason::off;
 				st.held = false;
 			}
 			else
@@ -496,16 +507,26 @@ namespace control
 		{
 		case Reason::off: return "off";
 		case Reason::manual: return "manual";
-		case Reason::charge1: return "Charge 1";
-		case Reason::charge2: return "Charge 2";
-		case Reason::discharge1: return "Discharge 1";
-		case Reason::discharge2: return "Discharge 2";
+		case Reason::charge: return "Charge";
+		case Reason::discharge: return "Discharge";
 		case Reason::outside: return "no period";
 		case Reason::noClock: return "clock not set";
 		case Reason::noData: return "no readings";
 		case Reason::relay: return "CT relay on";
 		}
 		return "?";
+	}
+
+	void reasonText(char* out, size_t size)
+	{
+		if (st.reason == Reason::charge || st.reason == Reason::discharge)
+		{
+			snprintf(out, size, "%s %u", reasonName(st.reason), st.period);
+		}
+		else
+		{
+			snprintf(out, size, "%s", reasonName(st.reason));
+		}
 	}
 
 	void describe(char* out, size_t size)
@@ -584,13 +605,14 @@ namespace control
 	//	0xA00D min charge % - the floor (0-90)        RW
 	//	0xA00E at a discharge floor: 0 standby, 1 Auto RW
 	//	0xA00F guard on Auto (Guard: 0 none, 1 floor, 2 ceiling, 3 battery save) R
-	//	0xA010 + 5n: period n (0,1 charge; 2,3 discharge): enabled, start HHMM, end HHMM, watts, soc %   RW
+	//	0xA010 which period (1-5) when 0xA005 is charge or discharge, else 0   R
+	//	0xA020 + 5n: period n (0-4 charge 1-5, 5-9 discharge 1-5): enabled, start HHMM, end HHMM, watts, soc %   RW
 
 	bool isControlRegister(uint16_t reg) { return reg >= CONTROL_REG_FIRST && reg <= CONTROL_REG_LAST; }
 
 	namespace
 	{
-		constexpr uint16_t PERIOD_BASE = 0xA010;
+		constexpr uint16_t PERIOD_BASE = 0xA020;
 
 		Period* periodFor(uint16_t reg, uint8_t& field)
 		{
@@ -645,6 +667,7 @@ namespace control
 		case 0xA00D: return settings::get().minSoc;
 		case 0xA00E: return settings::get().floorAction;
 		case 0xA00F: return static_cast<uint16_t>(guard());
+		case 0xA010: return enabled() ? st.period : 0;
 		default: return 0;
 		}
 	}

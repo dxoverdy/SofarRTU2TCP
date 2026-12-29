@@ -505,15 +505,18 @@ int main()
 	section("Modbus TCP control registers");
 	setLocal(2027, 1, 23, 12, 0);
 	check(control::readRegister(0xA000) == 1, "0xA000 control on");
-	check(control::readRegister(0xA010) == 1 && control::readRegister(0xA011) == 30 && control::readRegister(0xA012) == 730 &&
-		  control::readRegister(0xA013) == 2000 && control::readRegister(0xA014) == 100,
-		  "0xA010-0xA014 Charge 1: on, 0030, 0730, 2000 W, 100%");
+	check(control::readRegister(0xA020) == 1 && control::readRegister(0xA021) == 30 && control::readRegister(0xA022) == 730 &&
+		  control::readRegister(0xA023) == 2000 && control::readRegister(0xA024) == 100,
+		  "0xA020-0xA024 Charge 1: on, 0030, 0730, 2000 W, 100%");
 	check(control::readRegister(0xA009) == 1200, "0xA009 local time 1200");
-	check(control::writeRegister(0xA011, 2460, false) == 3, "start 24:60 refused (illegal value)");
-	check(control::writeRegister(0xA013, 3001, false) == 3, "3001 W refused");
+	check(control::writeRegister(0xA021, 2460, false) == 3, "start 24:60 refused (illegal value)");
+	check(control::writeRegister(0xA023, 3001, false) == 3, "3001 W refused");
 	check(control::writeRegister(0xA003, 1, false) == 2, "read-only register refused (illegal address)");
-	check(control::writeRegister(0xA011, 45, true) == 0 && settings::get().charge[0].start == 45, "start 00:45 written");
-	control::writeRegister(0xA011, 30, true);
+	check(control::writeRegister(0xA021, 45, true) == 0 && settings::get().charge[0].start == 45, "start 00:45 written");
+	control::writeRegister(0xA021, 30, true);
+	check(control::writeRegister(0xA04D, 1, false) == 0 && control::writeRegister(0xA051, 15, false) == 0 &&
+		  control::writeRegister(0xA052, 1, false) == 2, "Discharge 5 at 0xA04D-0xA051; nothing past it");
+	check(control::writeRegister(0xA015, 1, false) == 2, "0xA011-0xA01F unused (illegal address)");
 	fake::sent.clear();
 	control::writeRegister(0xA002, 800, true);
 	control::writeRegister(0xA001, 2, true);
@@ -639,6 +642,42 @@ int main()
 	check(control::writeRegister(0xA001, 5, false) == 0 && control::writeRegister(0xA001, 6, false) == 3, "override 5 (battery save) ok, 6 refused");
 	check(control::writeRegister(0xA00D, 20, true) == 0 && settings::get().minSoc == 20, "min 20% written");
 	control::writeRegister(0xA00D, 10, true);
+
+	// ---------------------------------------------------------------------------------------
+	section("Five periods of each: Charge 5 runs, is reported, and is kept in flash");
+	check(PERIODS == 5, "PERIODS is 5");
+	fake::sent.clear();
+	Settings& s5 = settings::get();
+	s5.charge[4] = { true, 13 * 60, 15 * 60, 1500, 90 };
+	s5.discharge[2] = { true, 17 * 60, 18 * 60, 2500, 30 };
+	settings::save();
+	setLocal(2027, 3, 1, 12, 58);
+	freshInverter(40);
+	control::scheduleChanged();
+	run(5);
+	runUntilLocal(13, 1);
+	{
+		char why[24];
+		control::reasonText(why, sizeof(why));
+		check(lastIs("Charge 1500") && strcmp(why, "Charge 5") == 0 && control::readRegister(0xA010) == 5 &&
+			  control::readRegister(0xA005) == static_cast<uint16_t>(control::Reason::charge),
+			  "13:00: Charge 5 at 1500 W; why = \"Charge 5\", 0xA010 = 5");
+	}
+	check(control::readRegister(0xA020 + 4 * 5 + 1) == 1300 && control::readRegister(0xA020 + 7 * 5 + 3) == 2500,
+		  "Charge 5 start and Discharge 3 power in their registers");
+	settings::begin();		// Read everything back from flash
+	check(settings::get().charge[4].enabled && settings::get().charge[4].start == 13 * 60 && settings::get().charge[4].soc == 90 &&
+		  settings::get().discharge[2].watts == 2500, "periods 3-5 survive a reload from flash");
+	{
+		size_t before = logLines.size();
+		settings::begin();
+		bool noisy = false;
+		for (size_t i = before; i < logLines.size(); i++) noisy |= logLines[i].find("NOT_FOUND") != std::string::npos;
+		check(!noisy, "no errors for periods never saved");
+	}
+	s5.charge[4].enabled = false;
+	s5.discharge[2].enabled = false;
+	settings::save();
 
 	// ---------------------------------------------------------------------------------------
 	section("Turning control off sends Auto once, then nothing");

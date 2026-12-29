@@ -1,6 +1,6 @@
 # Battery control and the Economy 7 schedule
 
-The box can run the ME3000SP's battery itself: two charge periods and two discharge periods, each on
+The box can run the ME3000SP's battery itself: five charge periods and five discharge periods, each on
 or off, with no Home Assistant or Node-RED needed.  **Times are UTC (GMT all year)** by default, as
 Economy 7 meters are: 00:30-07:30 means 01:30-08:30 on the clock in summer, with no twice-yearly
 shift (the old Node-RED flow had to be moved by hand).  For a tariff that follows the clocks, set the
@@ -95,8 +95,8 @@ Its state is kept over a restart (the old sketch always started low) - Dan, 2026
 |---|---|
 | Control | On / Off (asks for confirmation, with the Passive mode reminder) |
 | Now | Override the schedule: Schedule (no override), Auto, Charge, Discharge, Standby, and the power.  Not kept over a restart - after one, the schedule runs. |
-| Charge 1, Charge 2 | Use, time HH:MM-HH:MM, power, charge to % |
-| Discharge 1, Discharge 2 | Use, time, power, down to % |
+| Charge times | Charge 1-5, each: use, time HH:MM-HH:MM, power, charge to %.  The menu shows how many are on |
+| Discharge times | Discharge 1-5, each: use, time, power, down to % |
 | Status | The Battery page |
 
 The periods are kept in the box's flash.  The web panel shows the same screen and keys, and
@@ -116,7 +116,7 @@ from *TCP writes*, which is about passing writes on to the inverter.
 | 0xA002 | Override power, W (0-3000) | RW |
 | 0xA003 | Asking the inverter for: 0 nothing, 1 auto, 2 charge, 3 discharge, 4 standby | R |
 | 0xA004 | ...at W | R |
-| 0xA005 | Why: 0 off, 1 manual, 2 charge 1, 3 charge 2, 4 discharge 1, 5 discharge 2, 6 no period, 7 clock not set, 8 no readings, 9 CT relay on | R |
+| 0xA005 | Why: 0 off, 1 manual, 2 a charge period, 3 a discharge period, 4 no period, 5 clock not set, 6 no readings, 7 CT relay on | R |
 | 0xA006 | Last 0x42 reply status word (low byte result, high byte flags - REGISTERS.md); 0xFFFF = none | R |
 | 0xA007 | Clock set (1) | R |
 | 0xA008 | Holding at a period's target (1) | R |
@@ -127,10 +127,14 @@ from *TCP writes*, which is about passing writes on to the inverter.
 | 0xA00D | Min charge % (0-90; at most max - 10) | RW |
 | 0xA00E | At min: 0 standby, 1 auto | RW |
 | 0xA00F | Guard on Auto: 0 none, 1 at the floor, 2 at the ceiling, 3 battery save | R |
-| 0xA010-0xA014 | Charge 1: enabled, start HHMM, end HHMM, watts, charge to % | RW |
-| 0xA015-0xA019 | Charge 2 | RW |
-| 0xA01A-0xA01E | Discharge 1: enabled, start, end, watts, down to % | RW |
-| 0xA01F-0xA023 | Discharge 2 | RW |
+| 0xA010 | Which period (1-5) when 0xA005 is 2 or 3; else 0 | R |
+| 0xA020-0xA024 | Charge 1: enabled, start HHMM, end HHMM, watts, charge to % | RW |
+| 0xA025-0xA029, ...0xA034-0xA038 | Charge 2, 3, 4, 5 (five registers each) | RW |
+| 0xA039-0xA03D | Discharge 1: enabled, start, end, watts, down to % | RW |
+| 0xA03E-0xA042, ...0xA04D-0xA051 | Discharge 2, 3, 4, 5 | RW |
+
+Period *n* of a kind starts at 0xA020 + 5 × (*n* - 1) for charge, 0xA039 + 5 × (*n* - 1) for discharge.
+0xA011-0xA01F are unused (exception 2).
 
 A Home Assistant "charge now" button is a write of 2 to 0xA001 (and the power to 0xA002); "back to
 normal" is 0 to 0xA001.  Periods written over Modbus are saved to flash only when they change.

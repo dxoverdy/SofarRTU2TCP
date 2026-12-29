@@ -44,11 +44,18 @@ namespace
 		}
 	}
 
-	// Periods are stored as blobs: "chg0", "chg1", "dis0", "dis1".
+	// Periods are stored as blobs: "chg0".."chg4", "dis0".."dis4".  A key that isn't there yet (a new
+	// box, or a period never changed) is checked for first: reading a missing blob makes the
+	// Preferences library log an error.
+	void periodKey(char* out, size_t size, bool charge, uint8_t i)
+	{
+		snprintf(out, size, "%s%u", charge ? "chg" : "dis", i);
+	}
+
 	void loadPeriod(const char* key, Period& p)
 	{
 		Period stored;
-		if (prefs.getBytesLength(key) == sizeof(stored) && prefs.getBytes(key, &stored, sizeof(stored)) == sizeof(stored))
+		if (prefs.isKey(key) && prefs.getBytesLength(key) == sizeof(stored) && prefs.getBytes(key, &stored, sizeof(stored)) == sizeof(stored))
 		{
 			p = stored;
 		}
@@ -57,7 +64,7 @@ namespace
 	void savePeriod(const char* key, const Period& p)
 	{
 		Period stored;
-		if (prefs.getBytesLength(key) == sizeof(stored) && prefs.getBytes(key, &stored, sizeof(stored)) == sizeof(stored) &&
+		if (prefs.isKey(key) && prefs.getBytesLength(key) == sizeof(stored) && prefs.getBytes(key, &stored, sizeof(stored)) == sizeof(stored) &&
 			memcmp(&stored, &p, sizeof(stored)) == 0)
 		{
 			return;		// Unchanged: no flash write
@@ -65,8 +72,6 @@ namespace
 		prefs.putBytes(key, &p, sizeof(p));
 	}
 
-	const char* const CHARGE_KEYS[PERIODS] = { "chg0", "chg1" };
-	const char* const DISCHARGE_KEYS[PERIODS] = { "dis0", "dis1" };
 }
 
 namespace settings
@@ -90,8 +95,11 @@ namespace settings
 		current.relayStandby = prefs.getBool("relayStby", defaults.relayStandby);
 		for (uint8_t i = 0; i < PERIODS; i++)
 		{
-			loadPeriod(CHARGE_KEYS[i], current.charge[i]);
-			loadPeriod(DISCHARGE_KEYS[i], current.discharge[i]);
+			char key[8];
+			periodKey(key, sizeof(key), true, i);
+			loadPeriod(key, current.charge[i]);
+			periodKey(key, sizeof(key), false, i);
+			loadPeriod(key, current.discharge[i]);
 		}
 		validate(current);
 		LOGF("Settings: screen %us, time zone %s, relay %s", current.screenTimeoutSeconds, current.timeZone,
@@ -147,8 +155,11 @@ namespace settings
 		prefs.putBool("relayStby", current.relayStandby);
 		for (uint8_t i = 0; i < PERIODS; i++)
 		{
-			savePeriod(CHARGE_KEYS[i], current.charge[i]);
-			savePeriod(DISCHARGE_KEYS[i], current.discharge[i]);
+			char key[8];
+			periodKey(key, sizeof(key), true, i);
+			savePeriod(key, current.charge[i]);
+			periodKey(key, sizeof(key), false, i);
+			savePeriod(key, current.discharge[i]);
 		}
 		LOGF("Settings saved");
 	}
