@@ -287,12 +287,20 @@ return to grid *Sofar export today*, solar *Sofar solar today*, battery *Sofar b
 today* / *discharged today*.  These are the inverter's own counters at 0.01 kWh; they reset at
 midnight, which Home Assistant handles.
 
+The dashboard has the same layout as its sister project
+[AlphaRTU2TCP](https://github.com/dxoverdy/AlphaRTU2TCP)'s, so these screenshots are of that one
+on an AlphaESS system - the Sofar version shows the same cards with Sofar's readings:
+
 | | |
 |---|---|
 | ![Now](docs/homeassistant/1.png) | ![Today](docs/homeassistant/2.png) |
-| **Now**: inverter state, what the box is doing, power flow, battery, live power, today | **Today**: power and battery over 24 hours and 7 days, energy |
-| ![Details](docs/homeassistant/3.png) | ![Battery](docs/homeassistant/4.png) |
-| **Details**: grid, solar, battery, inverter, lifetime totals | **Battery**: control on/off, override (charge, discharge, standby, auto, battery save), limits, the ten periods |
+| **Now**: power flow, battery, live power, today | **Today**: power and battery over 24 hours and 7 days |
+| ![Today, further down](docs/homeassistant/3.png) | ![Details](docs/homeassistant/4.png) |
+| **Today**, further down: any day's power and battery, energy use, solar | **Details**: grid, solar, inverter, battery, lifetime totals |
+
+The fourth tab, **Battery**, is Sofar's own: what the box is asking the inverter for and why, the
+inverter's reply, control on/off, the override (charge, discharge, standby, auto, battery save at a
+chosen power), the limits, and the ten periods with an editor.
 
 How control works from Home Assistant: everything goes through the box's own registers (below), so
 it's plain Modbus.  *Battery control* is a switch on 0xA000.  The **override** writes the power to
