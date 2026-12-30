@@ -22,3 +22,4 @@ prospective/
 # Our own index of it, referencematerial/README.md, stays.
 referencematerial/*
 !referencematerial/README.md
+FACEBOOK.md
