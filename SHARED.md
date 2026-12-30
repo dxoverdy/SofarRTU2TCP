@@ -13,6 +13,9 @@ Copied from AlphaRTU2TCP at commit `1266f76` (2026-12-21), plus changes made in 
   line to be quiet for 3.5 characters (the Modbus frame gap), discarding stale bytes; the command gap
   can be set at run time (`setMinInterval`; AlphaRTU2TCP ties it to the inverter model, Sofar keeps
   `RS485_MIN_COMMAND_INTERVAL_MS`); `transact()`'s reply buffer must hold `MAX_PDU` bytes.
+- ModbusRtu (2026-12-30): the reply timeout can be set at run time (`setReplyTimeout`, default
+  `RS485_BYTE_TIMEOUT_MS`).  SofarRTU2TCP raises it for function 04 reads only (an ME3000SP takes up
+  to 1.1 s); AlphaRTU2TCP doesn't call it, so it is unaffected.
 
 ## Identical in both (keep them that way)
 

@@ -225,11 +225,36 @@ namespace bus
 
 	ModbusResult readInput(uint16_t start, uint16_t count, uint16_t* values, uint8_t* exceptionCode)
 	{
-		if (count == 0 || count > MAX_READ)
+		if (count == 0 || count > MAX_READ || static_cast<uint32_t>(start) + count > 0x10000UL)
 		{
 			return ModbusResult::invalid;
 		}
-		return readWith(FN_READ_INPUT, start, count, values, exceptionCode);
+		// The ME3000SP answers 04 properly only from a 16-register boundary and only for 16
+		// registers, and slowly (config.h).  So read each block the request touches from its
+		// boundary, and copy out the part asked for.  Any block failing fails the whole read.
+		const uint32_t savedTimeout = rtu.replyTimeout();
+		rtu.setReplyTimeout(RS485_INPUT_REPLY_TIMEOUT_MS);
+		ModbusResult r = ModbusResult::ok;
+		const uint32_t end = static_cast<uint32_t>(start) + count;
+		uint32_t reg = start;
+		while (reg < end)
+		{
+			const uint32_t base = reg - (reg % RS485_INPUT_BLOCK);
+			const uint32_t blockEnd = min(base + RS485_INPUT_BLOCK, end);
+			uint16_t block[RS485_INPUT_BLOCK];
+			r = readWith(FN_READ_INPUT, static_cast<uint16_t>(base), static_cast<uint16_t>(blockEnd - base), block,
+						 exceptionCode);
+			if (r != ModbusResult::ok)
+			{
+				break;
+			}
+			for (; reg < blockEnd; reg++)
+			{
+				values[reg - start] = block[reg - base];
+			}
+		}
+		rtu.setReplyTimeout(savedTimeout);
+		return r;
 	}
 
 	ModbusResult command(const uint8_t* request, size_t length, uint8_t* reply, size_t& replyLength, bool changesState,

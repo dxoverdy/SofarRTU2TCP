@@ -42,6 +42,12 @@ constexpr uint32_t RS485_MIN_COMMAND_INTERVAL_MS = 0;
 
 // How long to wait for each byte of a reply.
 constexpr uint32_t RS485_BYTE_TIMEOUT_MS = 400;
+// Function 04 (settings, information) on his dad's ME3000SP: replies took 0.2-1.1 s (survey
+// 2026-12-30), so these reads wait longer.  Only the first 16 registers of a 04 reply are real and
+// a start off a 16-register boundary gets no reply or the wrong block, so the box reads 04 as
+// whole 16-register blocks and cuts out what was asked for (Bus.cpp, docs/ME3000SP-SURVEY.md).
+constexpr uint32_t RS485_INPUT_REPLY_TIMEOUT_MS = 1600;
+constexpr uint16_t RS485_INPUT_BLOCK = 16;
 // Try again this many times when the inverter doesn't reply (or the reply is garbled), before a
 // Modbus TCP client or the panel is told it failed.  Overnight on a SMILE-B3, about 1 in 1,300
 // requests went unanswered and the next one worked (AlphaRTU2TCP).  Modbus exceptions are never retried.

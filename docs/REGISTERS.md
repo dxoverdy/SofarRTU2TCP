@@ -2,7 +2,9 @@
 
 What the box reads, what it sends, and what it must never send, checked against every Sofar
 document and project found (listed in [referencematerial/](../referencematerial/README.md)).
-**Not yet confirmed on his dad's inverter**: the register survey (the end of this page) does that.
+**Surveyed on his dad's inverter 2026-12-30**: [ME3000SP-SURVEY.md](ME3000SP-SURVEY.md) has every
+register it answers and what it settles (battery voltage 0.01 V, the 0x1200 block exists, Passive
+mode set, the function 04 quirks).
 
 Sources, shortened below:
 - **2017**: Sofar's "ModBus-RTU Communication Protocol" 2017-11-27 (English, the ME3000SP's own readings).
@@ -22,7 +24,7 @@ every Sofar on the bus obeys and none replies - the box never uses it.
 | Code | What | Box |
 |---|---|---|
 | 0x03 | Read the readings (0x0200-0x02FF), the work-mode block (0x1200-), maybe information | **Reads** (snapshot, Modbus TCP) |
-| 0x04 | Read settings (0x1000-0x10FF) and information (0x2000-0x200F) | Passes reads through from Modbus TCP |
+| 0x04 | Read settings (0x1000-0x10FF) and information (0x2000-0x200F).  **ME3000SP: slow (to 1.1 s), only 16 registers from a 16-register boundary** (survey) | Passes reads through from Modbus TCP, made as aligned 16-register blocks |
 | 0x10 | Write multiple: only for the 0x1200 work-mode block (Hybrid section 2.24) | Passes through only 0x1200-0x1215, only with *TCP writes* on (off by default) |
 | 0x06 | Write single: not in any Sofar document | Sent as 0x10 (as AlphaRTU2TCP) |
 | **0x42** | **Passive mode command** (below) | **Sends** (battery control) - never passed through from Modbus TCP |

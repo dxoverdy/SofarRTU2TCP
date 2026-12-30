@@ -49,13 +49,14 @@ Every 10 seconds it works out what to ask for:
 
 ### Limits: max and min charge
 The ME3000SP keeps no charge ceiling the box can use (its own depth of discharge is set on its
-screen; the survey reads it at 0x10B9), so the box keeps two of its own, in flash, set under
+screen: **80% on his dad's, so it stops discharging at 20% by itself** - survey 2026-12-30, 0x10B9), so the box keeps two of its own, in flash, set under
 *Battery > Limits* (or Modbus 0xA00C / 0xA00D, or `/api/settings`):
 
 - **Max charge, default 100%**: no charge the box asks for goes above it (a period's own target is
   capped by it).
-- **Min charge, default 10%**: nothing the box asks for discharges below it - and that includes
-  Auto (the guard, below).
+- **Min charge, default 20%** (the inverter's own floor; 10% until 2026-12-30, from AlphaRTU2TCP):
+  nothing the box asks for discharges below it - and that includes Auto (the guard, below).  Below
+  the inverter's own floor it would do nothing.
 - *At min*: what a discharge period does when it reaches the floor - **Standby** (hold there until
   the period ends; the default) or **Auto** (normal running, with the guard).  Discharge periods
   aren't used today; they're there if wanted.
@@ -141,7 +142,7 @@ normal" is 0 to 0xA001.  Periods written over Modbus are saved to flash only whe
 
 ## Decided (Dan, 2026-12-21)
 - No fallback to the inverter's own Time of use if the box stops (it fails as the old one does).
-- Max charge 100% and min charge 10% by default, kept by the box and set on it; discharge periods
+- Max charge 100% and min charge 20% by default (10% until the survey found the inverter's 20%), kept by the box and set on it; discharge periods
   hold in standby at the floor by default, with *At min: Auto* as the option.  Discharge isn't used
   today.
 - The CT relay keeps the old behaviour (on = standby), switchable from the panel, the web API and

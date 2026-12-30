@@ -311,6 +311,9 @@ int main()
 	const Period& c1 = settings::get().charge[0];
 	check(c1.enabled && c1.start == 30 && c1.end == 450 && c1.watts == 2000 && c1.soc == 100,
 		  "default Charge 1 is Economy 7: 00:30-07:30, 2000 W, to 100%");
+	check(settings::get().maxSoc == 100 && settings::get().minSoc == 20, "default limits 100% / 20% (the inverter's own floor)");
+	// The scenarios below were written around a 10% floor; the value is arbitrary, so keep it.
+	settings::get().minSoc = 10;
 
 	// ---------------------------------------------------------------------------------------
 	section("Economy 7 night in summer, with Europe/London chosen (BST): 23:00 -> 08:00");

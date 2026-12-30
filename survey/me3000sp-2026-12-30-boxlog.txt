@@ -1,0 +1,206 @@
+SofarRTU2TCP v0.1.0 - log history follows, then live lines
+
+SofarRTU2TCP v0.1.0 - reset reason: power on
+Start #15 since first flash: 15 power loss, 0 brownout, 0 crash/watchdog
+Settings: screen 120s, time zone UTC, relay not fitted
+Device name SofarRTU2TCP, WiFi (built-in network)
+Modbus TCP writes off
+Battery control off; limits 10-100%, at floor standby; relay on = standby
+Buttons ready
+WiFi: connecting to NoDeal (built-in) as SofarRTU2TCP
+Network log on port 23
+Web panel on port 80
+Modbus TCP: gateway listening on port 502
+Control: off (the box sends the inverter nothing)
+Trying inverter at 9600 baud
+WiFi connected to NoDeal, IP 192.168.1.88, RSSI -88
+OTA ready: SofarRTU2TCP.local
+Trying inverter at 115200 baud
+Trying inverter at 19200 baud
+Trying inverter at 57600 baud
+Trying inverter at 38400 baud
+Trying inverter at 14400 baud
+Trying inverter at 4800 baud
+Trying inverter at 9600 baud
+Trying inverter at 115200 baud
+Trying inverter at 19200 baud
+Trying inverter at 57600 baud
+Trying inverter at 38400 baud
+Trying inverter at 14400 baud
+Trying inverter at 4800 baud
+Trying inverter at 9600 baud
+Trying inverter at 115200 baud
+Trying inverter at 19200 baud
+Trying inverter at 57600 baud
+Trying inverter at 38400 baud
+Trying inverter at 14400 baud
+Trying inverter at 4800 baud
+Trying inverter at 9600 baud
+Trying inverter at 115200 baud
+Trying inverter at 19200 baud
+Trying inverter at 57600 baud
+Trying inverter at 38400 baud
+Trying inverter at 14400 baud
+Trying inverter at 4800 baud
+Trying inverter at 9600 baud
+Trying inverter at 115200 baud
+Trying inverter at 19200 baud
+Trying inverter at 57600 baud
+Trying inverter at 38400 baud
+Trying inverter at 14400 baud
+Trying inverter at 4800 baud
+Trying inverter at 9600 baud
+Trying inverter at 115200 baud
+Trying inverter at 19200 baud
+Trying inverter at 57600 baud
+Trying inverter at 38400 baud
+Trying inverter at 14400 baud
+Trying inverter at 4800 baud
+Trying inverter at 9600 baud
+Trying inverter at 115200 baud
+Trying inverter at 19200 baud
+Trying inverter at 57600 baud
+Trying inverter at 38400 baud
+Trying inverter at 14400 baud
+Trying inverter at 4800 baud
+Trying inverter at 9600 baud
+Inverter answered at 9600 baud
+Inverter: Discharging, 80%, battery -90W
+Key: MID
+Key: MID
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: UP
+Key: MID
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: BACK
+Key: BACK
+Key: DOWN
+Key: DOWN
+Key: MID
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Modbus TCP: client 192.168.1.227 connected
+RTU: discarded 69 late bytes after a failed request
+RTU: discarded 69 late bytes after a failed request
+RS485: noResponse, retry OK
+RTU: discarded 69 late bytes after a failed request
+RTU: discarded 69 late bytes after a failed request
+RS485: noResponse, retry OK
+Modbus TCP: client 192.168.1.227 connected
+RS485: noResponse, retry OK
+RTU: discarded 37 late bytes after a failed request
+RTU: discarded 37 late bytes after a failed request
+RTU: discarded 37 late bytes after a failed request
+RTU: discarded 37 late bytes after a failed request
+RTU: discarded 37 late bytes after a failed request
+RTU: discarded 37 late bytes after a failed request
+RS485: noResponse, retry OK
+RTU: discarded 37 late bytes after a failed request
+RTU: discarded 37 late bytes after a failed request
+RTU: discarded 37 late bytes after a failed request
+Key: MID
+Key: MID
+Key: DOWN
+Key: DOWN
+Key: UP
+Key: MID
+Key: DOWN
+Key: DOWN
+Key: MID
+Key: DOWN
+Key: DOWN
+Key: BACK
+Key: UP
+Key: UP
+Key: UP
+Key: UP
+Key: BACK
+Modbus TCP: client 192.168.1.227 connected
+RS485: noResponse, retry OK
+Key: DOWN
+Key: DOWN
+Key: MID
+Key: DOWN
+RS485: noResponse, retry OK
+Key: DOWN
+Key: DOWN
+RTU: reply is for function 4, not 3 - discarded
+RTU: discarded 7 late bytes after a failed request
+RS485: inverter not answering - pausing requests for 5s at a time
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: BACK
+Key: DOWN
+Key: DOWN
+RS485: inverter answering again
+Inverter: Discharging, 80%, battery -90W
+RS485: noResponse, retry OK
+Key: MID
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: BACK
+Key: DOWN
+Key: MID
+RS485: noResponse, retry OK
+RS485: noResponse, retry OK
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: DOWN
+Key: MID
+RS485: noResponse, retry OK
+RS485: noResponse, retry OK
+RS485: noResponse, retry OK
+RS485: noResponse, retry OK
+RS485: noResponse, retry OK
+RTU: discarded 21 stale bytes before sending
+Key: BACK
+RS485: noResponse, retry OK
+Key: UP
+Key: UP
+Key: UP
+Key: MID
+RS485: noResponse, retry OK
+RS485: noResponse, retry OK
+RS485: noResponse, retry OK
+RS485: noResponse, retry OK
+Key: SET
+Key: BACK
+Key: UP
+Key: MID
+Key: RIGHT
+Key: BACK
+Key: DOWN
+Key: DOWN
+Key: MID
+Key: DOWN
+Key: RIGHT
+Key: RIGHT
+Key: DOWN
+Key: SET
+Settings saved
+CT relay low: CT on

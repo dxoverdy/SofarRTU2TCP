@@ -64,7 +64,7 @@ nothing else.
 
 - **Battery** ([docs/CONTROL.md](docs/CONTROL.md)): *Control* on/off; *Now* - override the schedule
   (Schedule, Auto, Charge, Discharge, Standby, Battery save); *Charge times* / *Discharge times* - five each (Charge 1-5, Discharge 1-5): on/off,
-  HH:MM-HH:MM, power, charge to / down to %; *Limits* - max charge (100%), min charge (10%), and at
+  HH:MM-HH:MM, power, charge to / down to %; *Limits* - max charge (100%), min charge (20%, the inverter's own floor), and at
   the min: Standby or Auto; *Relay* - *Low: CT on* / *High: CT cut*, and whether high also puts the
   battery in standby (if fitted); *Status*.
 - **WiFi** - change networks without reflashing:

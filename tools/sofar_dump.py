@@ -8,8 +8,7 @@ RS485 (an ESPHome project saw an ME3000SP's RS485 hang after days of constant po
 
 What it reads (docs/REGISTERS.md):
     03  0x0200-0x0255   the readings (running state ... PV1/PV2)
-    03  0x1200-0x1215   the work-mode block: does this ME3000SP have it?  (Sofar's hybrid document
-                        has it; mimikm's HA integration says the ME3000SP doesn't)
+    03  0x1200-0x120F   the work-mode block (his dad's ME3000SP has it; 0x1210-0x1215 are write-only)
     03  0x2000-0x200F   product code, serial, versions (if it answers these with 03)
     04  0x1000-0x10BC   settings: grid/safety, remote on/off, battery parameters
     04  0x2000-0x200F   product code, serial, versions (if 04 is how)
@@ -29,13 +28,17 @@ import sys
 import time
 
 PAUSE_S = 0.5        # Between requests
-CHUNK = 32           # Registers per request (the box caches; the inverter sees one request each)
+CHUNK = 32           # Registers per request for 03
+CHUNK_04 = 16        # For 04: an ME3000SP answers 04 properly only from a 16-register boundary and
+                     # only for 16 registers, and slowly (docs/ME3000SP-SURVEY.md).  The box (from
+                     # 2026-12-30) splits 04 reads itself; reading in aligned 16s works with older ones too.
+TIMEOUT_S = 12       # A 04 block can take ~1.6 s, twice, plus the box's health check
 UNIT = 1
 
 # (function, first, last, what)
 RANGES = [
     (3, 0x0200, 0x0255, "readings"),
-    (3, 0x1200, 0x1215, "work-mode block"),
+    (3, 0x1200, 0x120F, "work-mode block"),
     (3, 0x2000, 0x200F, "information (03)"),
     (4, 0x1000, 0x10BC, "settings"),
     (4, 0x2000, 0x200F, "information (04)"),
@@ -94,7 +97,7 @@ KNOWN = {
 
 class Box:
     def __init__(self, host):
-        self.sock = socket.create_connection((host, 502), timeout=5)
+        self.sock = socket.create_connection((host, 502), timeout=TIMEOUT_S)
         self.tid = 0
 
     def read(self, function, start, count):
@@ -138,7 +141,8 @@ def main():
         print("\n%02d 0x%04X-0x%04X  %s" % (function, first, last, what))
         reg = first
         while reg <= last:
-            count = min(CHUNK, last - reg + 1)
+            size = CHUNK_04 if function == 4 else CHUNK
+            count = min(size - (reg % size if function == 4 else 0), last - reg + 1)
             values = box.read(function, reg, count)
             time.sleep(PAUSE_S)
             if isinstance(values, str):

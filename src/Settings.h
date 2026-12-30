@@ -45,7 +45,7 @@ struct Settings
 	// nothing the box asks for charges above maxSoc or discharges below minSoc, and in Auto it
 	// stops the inverter going past them (Control.h, "guard").
 	uint8_t maxSoc = 100;
-	uint8_t minSoc = 10;
+	uint8_t minSoc = 20;			// His ME3000SP stops at 20% itself (depth of discharge 80%, 0x10B9)
 	uint8_t floorAction = 0;		// At a discharge floor: 0 hold in standby, 1 back to Auto (guarded)
 	bool relayStandby = true;		// CT relay on = battery standby, off = back to the schedule (old sketch)
 	// Economy 7 as the old Node-RED flow did it (00:35-07:25, 2000 W, to 100%), widened to the
