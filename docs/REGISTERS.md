@@ -2,7 +2,7 @@
 
 What the box reads, what it sends, and what it must never send, checked against every Sofar
 document and project found (listed in [referencematerial/](../referencematerial/README.md)).
-**Surveyed on his dad's inverter 2026-12-30**: [ME3000SP-SURVEY.md](ME3000SP-SURVEY.md) has every
+**Surveyed on a real ME3000SP 2026-12-30**: [ME3000SP-SURVEY.md](ME3000SP-SURVEY.md) has every
 register it answers and what it settles (battery voltage 0.01 V, the 0x1200 block exists, Passive
 mode set, the function 04 quirks).
 
@@ -11,7 +11,7 @@ Sources, shortened below:
 - **Passive**: Sofar's "ME3000SP Passive mode protocol" (4 pages, with example frames).
 - **Hybrid**: Sofar's "Hybrid inverter ModBus-RTU protocol" (the full storage/hybrid protocol, machine-translated).
 - **v1.04**: Sofar's "SofarHYD ES ME3000SP Modbus Protocol" v1.04 (2019), preview text only.
-- **Real**: configurations used on real ME3000SPs: his dad's old Node-RED flows, Stuart Pittaway's
+- **Real**: configurations used on real ME3000SPs: an owner's old Node-RED flows, Stuart Pittaway's
   ESPHome package, the jingo.uk ESPHome notes.
 
 ## The link
@@ -60,10 +60,10 @@ answer the long one).  Signs: **battery + = charging**, **grid + = exporting**.
 | 0x0207 | Grid current | S16 | 0.01 A | All agree. |
 | 0x0208-0x020B | Grid B/C phase V, A (2017) / reserved (Hybrid) | | | Single phase: unused. |
 | 0x020C | Grid frequency | U16 | 0.01 Hz | All agree. |
-| 0x020D | Battery power | S16 | **0.01 kW (x10 W)**, + charging | All agree, including his dad's Node-RED flow. |
+| 0x020D | Battery power | S16 | **0.01 kW (x10 W)**, + charging | All agree, including an owner's Node-RED flow. |
 | 0x020E | Battery voltage | U16 | **0.01 V** | **Documents say 0.1 V; every real ME3000SP config uses 0.01 V** (Node-RED /100 -> "49.4 V"; ESPHome x0.01; jingo x0.01).  The box uses 0.01 V. |
 | 0x020F | Battery current | S16 | 0.01 A, + charging | All agree. |
-| 0x0210 | State of charge | U16 | % | All agree.  **Stops at 99%** when full (his dad's flow: "SOFAR doesn't seem to report more than 99%"). |
+| 0x0210 | State of charge | U16 | % | All agree.  **Stops at 99%** when full (an owner's flow: "SOFAR doesn't seem to report more than 99%"). |
 | 0x0211 | Battery temperature | S16 | 1 °C | |
 | 0x0212 | Grid power | S16 | 0.01 kW, + exporting | All agree (Node-RED: positive = exporting). |
 | 0x0213 | Load (house) power | U16 | 0.01 kW | All agree. |
@@ -121,7 +121,7 @@ tries both.  (The box doesn't read the serial yet.)
 ## The work-mode block 0x1200-0x1215 (function 03 to read, 16 to write) - **unconfirmed on an ME3000SP**
 
 Only the Hybrid document has it.  rjpearce's tool uses 0x1200 for "HYD-ES and ME3000-SP" but was
-only tested on an HYD-EP; mimikm says the ME3000SP has none of it.  If his dad's inverter answers a
+only tested on an HYD-EP; mimikm says the ME3000SP has none of it.  If an ME3000SP answers a
 read of 0x1200, these become possible - all **without** 0x42:
 
 | Reg | What |
@@ -199,7 +199,7 @@ Example frames from the Passive document, all verified against the Modbus CRC th
 Through a Modbus TCP gateway: a gateway in "Modbus TCP conversion" mode drops 0x42 (mimikm) - the
 reason the box makes the commands itself and offers plain registers (CONTROL.md) instead.
 
-## Never touch (ask Dan first, every time)
+## Never touch (ask the owner first, every time)
 - **Function codes** 0x30 (factory reset), 0x31-0x34 (clear energy / grid code / event log), 0x01
   (remote on/off, power limit), 0x13 (settings), 0x21 (manufacturing), 0x07/0x08 (calibration,
   maintenance), 0x36/0x38/0x46/0x51 (relay, test flags, EEPROM writes), 0x41 (EPS), anything to the
@@ -213,7 +213,7 @@ reason the box makes the commands itself and offers plain registers (CONTROL.md)
 The box enforces most of this by construction: it sends only 03, 04, 0x42 and 0x49 itself, and the
 Modbus TCP gateway passes only 03/04 reads and 06/16 writes to 0x1200-0x1215 (off by default).
 
-## The survey: what's still to confirm on his dad's ME3000SP
+## The survey: what it set out to confirm (done: ME3000SP-SURVEY.md)
 Run `python3 tools/sofar_dump.py <box>` (functions 03 and 04 only) with the box on his inverter, and
 note the battery's charge, power and the time.  Then check:
 
@@ -231,3 +231,21 @@ note the battery's charge, power and the time.  Then check:
 7. **The heartbeat**: does the inverter go to standby a minute after the box stops?  (Unplug the
    box's RS485 for 2 minutes in daytime and watch the inverter's screen.)
 8. Leave it running a week: RS485 errors in the log (the 7-day hang Stuart saw)?
+
+## Other Sofar models (untested here)
+From Igor Ybema's Sofar2mqtt fork (`.Sofar2mqttYgor/`, git-ignored reference), chosen on the panel
+under *SofarRTU2TCP > Inverter* (`src/Sofar.h`):
+
+- **HYD-ES**: the same 0x0200 block and the same 0x42 / 0x49 passive commands, but battery voltage
+  (0x020E) is **0.1 V** and 0x0200 is the hybrids' list: 0 waiting, 1 checking, 2 normal, 3 EPS,
+  4 fault, 5 permanent fault.  "Normal" says nothing about the battery, so the box reads its power:
+  over +50 W charging, under -50 W discharging, else idle (standby).  PV1/PV2 at 0x0250-0x0255.
+- **HYD EP / KTL** (Sofar's newer protocol): readings at 0x0404 (state, as above plus 6 upgrading,
+  7 self-charging; temperatures 0x0418/0x041A), 0x0484-0x04AF (grid: Hz, inverter W, grid W at
+  0x0488, V at 0x048D, load W at 0x04AF, all x10 W), 0x05C4 (PV total, x100 W, read on its own),
+  0x0604- (battery 1: V 0.1, A 0.01, W x10, temperature, SOC; battery 2 at 0x060B-), 0x068C- (energy,
+  32-bit, 0.01 kWh today).  **No 0x42**: work mode is 0x1110 and passive power is written as three
+  32-bit values at 0x1187 (desired, min, max) - unfinished in Igor's code ("need to be finished and
+  checked"), so the box sends none of it and battery control reports 8 (not for this model).
+- Signs as the ME3000SP in Igor's code (battery + charging, grid + exporting); to be confirmed by
+  whoever tries one.

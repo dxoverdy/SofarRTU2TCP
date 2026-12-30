@@ -8,7 +8,7 @@ RS485 (an ESPHome project saw an ME3000SP's RS485 hang after days of constant po
 
 What it reads (docs/REGISTERS.md):
     03  0x0200-0x0255   the readings (running state ... PV1/PV2)
-    03  0x1200-0x120F   the work-mode block (his dad's ME3000SP has it; 0x1210-0x1215 are write-only)
+    03  0x1200-0x120F   the work-mode block (the surveyed ME3000SP has it; 0x1210-0x1215 are write-only)
     03  0x2000-0x200F   product code, serial, versions (if it answers these with 03)
     04  0x1000-0x10BC   settings: grid/safety, remote on/off, battery parameters
     04  0x2000-0x200F   product code, serial, versions (if 04 is how)

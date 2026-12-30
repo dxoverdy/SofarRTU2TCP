@@ -1,5 +1,6 @@
 /*
-Sofar.h - the ME3000SP registers and commands this firmware uses, in one place.
+Sofar.h - the Sofar registers and commands this firmware uses, in one place (ME3000SP first; the
+hybrids under "Models").
 
 Every value here is in docs/REGISTERS.md with its sources and where they disagree.  In short:
 	- Readings: function 0x03, registers 0x0200-0x0255 (Sofar's "storage inverter" block).
@@ -55,6 +56,47 @@ namespace sofar
 		RUN_FAULT = 6,
 		RUN_PERMANENT_FAULT = 7,
 	};
+
+	// ---- Models ----
+	// ME3000SP: everything above, surveyed on a real one (docs/ME3000SP-SURVEY.md).
+	// HYD-ES (HYD 3000-6000-ES): the same 0x0200 block and 0x42 passive mode, but battery voltage in
+	//   0.1 V and the hybrids' running-state list.  PV1/PV2 at 0x0250-0x0255.
+	// HYD EP / KTL (the newer "G3" protocol): a different map from 0x0404, and no 0x42 - its passive
+	//   control is function 16 writes to 0x1187-, unfinished in Igor's code, so the box offers
+	//   readings only.
+	// Both hybrids: from Igor Ybema's Sofar2mqtt (.Sofar2mqttYgor), not yet tried on a real one.
+	enum Model : uint8_t { MODEL_ME3000SP = 0, MODEL_HYD_ES = 1, MODEL_HYD_G3 = 2 };
+	constexpr uint8_t MODEL_COUNT = 3;
+
+	// Hybrids' running state (HYD-ES 0x0200; G3 0x0404, which adds 6 upgrading, 7 self-charging).
+	enum HybridState : uint16_t
+	{
+		HYB_WAITING = 0, HYB_CHECKING = 1, HYB_NORMAL = 2, HYB_EPS = 3, HYB_FAULT = 4, HYB_PERMANENT_FAULT = 5,
+		HYB_UPGRADING = 6, HYB_SELF_CHARGING = 7,
+	};
+
+	// HYD-ES PV inputs (beyond the 0x0200-0x0239 block)
+	constexpr uint16_t ES_REG_PV_START = 0x0250;		// PV1 V, A, W, PV2 V, A, W (0.1 V, 0.01 A, x10 W)
+	constexpr uint16_t ES_REG_PV_COUNT = 6;
+
+	// HYD EP / KTL (G3) readings, function 03.  Scales from Igor's table.
+	constexpr uint16_t G3_REG_SYSTEM = 0x0404;			// Block 0x0404-0x041A
+	constexpr uint16_t G3_SYSTEM_COUNT = 0x17;
+	constexpr uint16_t G3_REG_RUN_STATE = 0x0404;		// HybridState
+	constexpr uint16_t G3_REG_INVERTER_TEMP = 0x0418;	// S16, deg C
+	constexpr uint16_t G3_REG_GRID = 0x0484;			// Block 0x0484-0x04AF
+	constexpr uint16_t G3_GRID_COUNT = 0x2C;
+	constexpr uint16_t G3_REG_GRID_HZ = 0x0484;			// U16, 0.01 Hz
+	constexpr uint16_t G3_REG_INVERTER_POWER = 0x0485;	// S16, x10 W
+	constexpr uint16_t G3_REG_GRID_POWER = 0x0488;		// S16, x10 W, + exporting (to confirm)
+	constexpr uint16_t G3_REG_GRID_VOLTS = 0x048D;		// U16, 0.1 V
+	constexpr uint16_t G3_REG_LOAD_POWER = 0x04AF;		// S16, x10 W
+	constexpr uint16_t G3_REG_SOLAR_POWER = 0x05C4;		// U16, x100 W (Igor: won't read in a block)
+	constexpr uint16_t G3_REG_BATTERY = 0x0604;			// Battery 1: V (0.1), A (S16 0.01), W (S16 x10), temp, SOC
+	constexpr uint16_t G3_BATTERY_COUNT = 5;
+	constexpr uint16_t G3_REG_BATTERY_TOTAL = 0x0667;	// All batteries: W (S16 x100), average SOC
+	constexpr uint16_t G3_REG_ENERGY = 0x068C;			// U32 pairs, 0.01 kWh: import today, (total), export today
+	constexpr uint16_t G3_ENERGY_COUNT = 6;
 
 	// ---- Passive mode (function 0x42): request fn, command (2 bytes), value (2 bytes) ----
 	constexpr uint8_t FN_PASSIVE = 0x42;

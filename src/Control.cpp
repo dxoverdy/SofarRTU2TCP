@@ -403,13 +403,16 @@ namespace control
 {
 	void begin()
 	{
-		wasEnabled = settings::get().control;
-		LOGF("Control: %s", wasEnabled ? "on - the inverter should be in Passive mode" : "off (the box sends the inverter nothing)");
+		wasEnabled = settings::get().control && inverter::passiveSupported();
+		LOGF("Control: %s", wasEnabled ? "on - the inverter should be in Passive mode"
+				 : settings::get().control ? "on, but not for this inverter model (the box sends nothing)"
+				 : "off (the box sends the inverter nothing)");
 	}
 
 	void loop()
 	{
-		const bool on = settings::get().control;
+		// On, unless the inverter model doesn't take Sofar's 0x42 commands (then nothing is sent).
+		const bool on = settings::get().control && inverter::passiveSupported();
 		if (on != wasEnabled)
 		{
 			wasEnabled = on;
@@ -420,7 +423,7 @@ namespace control
 				LOGF("Control: turned off - sending Auto once");
 				st.reason = Reason::off;
 				st.period = 0;
-				if (inverter::online()) send(Action::autoMode, 0, Reason::off);
+				if (inverter::online() && inverter::passiveSupported()) send(Action::autoMode, 0, Reason::off);
 				sentAction = Action::none;
 				st.action = Action::none;
 				st.held = false;
@@ -433,6 +436,7 @@ namespace control
 		}
 		if (!on)
 		{
+			if (settings::get().control) st.reason = Reason::unsupported;
 			return;
 		}
 
@@ -465,7 +469,7 @@ namespace control
 		overrideAct = action;
 		if (action == Action::charge || action == Action::discharge)
 		{
-			overrideW = watts > CONTROL_MAX_WATTS ? CONTROL_MAX_WATTS : watts;
+			overrideW = watts > settings::maxWatts() ? settings::maxWatts() : watts;
 		}
 		LOGF("Control: %s%s", action == Action::none ? "back to the schedule" : "manual ", action == Action::none ? "" : actionName(action));
 		scheduleChanged();
@@ -513,6 +517,7 @@ namespace control
 		case Reason::noClock: return "clock not set";
 		case Reason::noData: return "no readings";
 		case Reason::relay: return "CT relay on";
+		case Reason::unsupported: return "not this model";
 		}
 		return "?";
 	}
@@ -684,7 +689,7 @@ namespace control
 			case 0: if (value > 1) return ILLEGAL_VALUE; if (apply) p->enabled = value; break;
 			case 1: if (!fromHhmm(value, minutes)) return ILLEGAL_VALUE; if (apply) p->start = minutes; break;
 			case 2: if (!fromHhmm(value, minutes)) return ILLEGAL_VALUE; if (apply) p->end = minutes; break;
-			case 3: if (value > CONTROL_MAX_WATTS) return ILLEGAL_VALUE; if (apply) p->watts = value; break;
+			case 3: if (value > settings::maxWatts()) return ILLEGAL_VALUE; if (apply) p->watts = value; break;
 			default: if (value > 100) return ILLEGAL_VALUE; if (apply) p->soc = static_cast<uint8_t>(value); break;
 			}
 			if (apply)
@@ -705,7 +710,7 @@ namespace control
 			if (apply) setOverride(static_cast<Action>(value), overrideW);
 			return 0;
 		case 0xA002:
-			if (value > CONTROL_MAX_WATTS) return ILLEGAL_VALUE;
+			if (value > settings::maxWatts()) return ILLEGAL_VALUE;
 			if (apply)
 			{
 				overrideW = value;

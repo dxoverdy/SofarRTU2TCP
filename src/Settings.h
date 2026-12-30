@@ -17,7 +17,7 @@ struct Period
 	bool enabled = false;
 	uint16_t start = 0;			// Minutes since midnight
 	uint16_t end = 0;
-	uint16_t watts = 0;			// 0-CONTROL_MAX_WATTS
+	uint16_t watts = 0;			// 0-settings::maxWatts()
 	uint8_t soc = 100;			// Charge: stop at.  Discharge: stop at (floor).
 };
 
@@ -26,8 +26,14 @@ constexpr uint8_t PERIODS = 5;	// Of each kind
 struct Settings
 {
 	uint16_t screenTimeoutSeconds = 120;	// 0 = never sleep
-	char timeZone[timezones::NAME_SIZE] = CLOCK_TIMEZONE;	// A name from TimeZones.cpp (for the coming schedule)
-	bool relayFitted = false;			// A CT relay is wired to PIN_CT_RELAY on this box (SofarRTU2TCP > Relay fitted)
+	// The battery schedule's time zone: a name from TimeZones.cpp.  UTC never changes; in a zone
+	// with summer time (Europe/London...) the periods follow the local clock, so moving them when
+	// the clocks change (00:30 UTC = 01:30 BST) is up to the user.
+	char timeZone[timezones::NAME_SIZE] = CLOCK_TIMEZONE;
+	// Which Sofar this box is on (sofar::Model): 0 ME3000SP (tested), 1 HYD-ES, 2 HYD EP/KTL (both
+	// from Igor Ybema's Sofar2mqtt, untested here).  SofarRTU2TCP > Inverter.
+	uint8_t model = 0;
+	bool relayFitted = false;			// A CT relay is wired to PIN_CT_RELAY on this box (SofarRTU2TCP > CT relay > Fitted)
 	bool ctRelay = false;				// The relay: high = CT cut (+ battery standby if relayStandby)
 
 	// WiFi, set from the panel or web panel (Net.cpp).  An empty SSID means the network built in
@@ -64,4 +70,5 @@ namespace settings
 	void save();		// Validates, then writes anything that changed
 	bool validDeviceName(const char* name);	// Usable as a hostname
 	void validatePeriod(Period& p);			// Clamp to the allowed ranges
+	uint16_t maxWatts();					// Charge/discharge limit for the inverter model
 }

@@ -45,6 +45,10 @@ namespace bus
 	ModbusResult readUInt16(uint16_t reg, int32_t& out);
 	ModbusResult readInt32(uint16_t reg, int32_t& out);
 
+	// The register read to tell "the inverter is silent" from "it lacks those registers" (and to
+	// find its baud rate): HEALTH_CHECK_REGISTER, or the model's own (Inverter.cpp).
+	void setHealthRegister(uint16_t reg);
+	uint16_t healthCheckRegister();
 	// While searching for the inverter: one attempt per request, and the circuit breaker is off.
 	void setSearching(bool searching);
 	bool paused();					// The circuit breaker is open (inverter not answering)

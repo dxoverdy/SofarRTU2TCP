@@ -21,6 +21,7 @@ inline uint32_t millis() { return sim::nowMs; }
 inline uint32_t micros() { return sim::nowMs * 1000u; }
 inline void delay(uint32_t ms) { sim::nowMs += ms; }
 inline void yield() {}
+inline void configTzTime(const char* tz, const char*, const char* = nullptr, const char* = nullptr) { setenv("TZ", tz, 1); tzset(); }
 
 class String
 {

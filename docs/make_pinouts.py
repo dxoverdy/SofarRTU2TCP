@@ -40,7 +40,7 @@ DEVKIT_30_LEFT = [
     ("D12", "12", "nav", "Nav SET", "switch to COM only"),
     ("D13", "13", "no", "Spare", ""),
     ("GND", "", "gnd", "Ground", "5V supply -, nav COM"),
-    ("VIN", "", "v5", "5V in", "5V supply +, relay VCC"),
+    ("VIN", "", "v5", "5V in", "5V supply + (or USB); relay VCC if fitted"),
 ]
 DEVKIT_30_RIGHT = [
     ("D23", "23", "no", "Spare", ""),
@@ -57,11 +57,11 @@ DEVKIT_30_RIGHT = [
     ("D2", "2", "no", "On-board LED", "leave"),
     ("D15", "15", "nav", "Nav RST (Back)", "switch to COM only"),
     ("GND", "", "gnd", "Ground", "modules, relay"),
-    ("3V3", "", "pwr", "3.3V out", "+ 1000µF, feeds the modules"),
+    ("3V3", "", "pwr", "3.3V out", "feeds the modules (+ optional caps)"),
 ]
 
 DEVKIT_38_LEFT = [
-    ("3V3", "", "pwr", "3.3V out", "+ 1000µF, feeds the modules"),
+    ("3V3", "", "pwr", "3.3V out", "feeds the modules (+ optional caps)"),
     ("EN", "", "no", "Don't connect", "reset button"),
     ("VP", "36", "no", "Spare", "input only"),
     ("VN", "39", "no", "Spare", "input only"),
@@ -79,7 +79,7 @@ DEVKIT_38_LEFT = [
     ("SD2", "9", "no", "Flash chip", "never use"),
     ("SD3", "10", "no", "Flash chip", "never use"),
     ("CMD", "11", "no", "Flash chip", "never use"),
-    ("5V", "", "v5", "5V in", "5V supply +, relay VCC"),
+    ("5V", "", "v5", "5V in", "5V supply + (or USB); relay VCC if fitted"),
 ]
 DEVKIT_38_RIGHT = [
     ("GND", "", "gnd", "Ground", "modules, relay"),
@@ -362,7 +362,7 @@ def find(pins, y0, gp=None, silk=None):
 def power():
     b = text(20, 34, "Power: 5V into the ESP32 board", 20, weight="700")
     b += text(20, 52, "The board's own regulator makes 3.3V for the ESP32, RS485 module and OLED.  "
-                      "The relay module runs on the 5V.  Use one 5V source at a time.", 13, MUTE)
+                      "A relay module, if fitted, runs on the 5V.  Use one 5V source at a time.  Dashed = optional.", 13, MUTE)
     # --- the normal way: a 5V supply to the VIN / 5V pin
     b += box(20, 110, 200, 110, "5V supply, at least 1A", "a plug-in 5V PSU, or a buck set to 5V")
     b += text(40, 150, "+5V", 13) + text(40, 198, "GND", 13)
@@ -372,16 +372,19 @@ def power():
     b += text(470, 250, "its regulator → 3V3", 11, MUTE)
     b += wire(220, 146, 430, 146, "v5") + wire(220, 194, 430, 194, "gnd")
     # 3V3 out to the modules, with the capacitors
-    b += wire(680, 226, 1060, 226, "pwr") + text(900, 218, "3.3V to the RS485 module and OLED", 12, COL["pwr"], "middle", "700")
+    b += wire(680, 226, 1060, 226, "pwr") + text(940, 218, "3.3V to the RS485 module and OLED", 12, COL["pwr"], "middle", "700")
     b += wire(680, 266, 1060, 266, "gnd") + text(900, 286, "GND to every module", 12, MUTE, "middle")
     for cx, kind in ((740, "e"), (780, "c")):
         b += cap(cx, 226, 266, plus_bottom=False, kind=kind, ctop="pwr", cbot="gnd")
         b += f'<circle cx="{cx}" cy="226" r="4" fill="{COL["pwr"]}"/><circle cx="{cx}" cy="266" r="4" fill="{COL["gnd"]}"/>\n'
-    b += text(760, 312, "1000µF 10V + 100nF, close to the ESP32", 11, MUTE, "middle")
+    b += f'<rect x="704" y="208" width="100" height="76" rx="6" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="6 4"/>\n'
+    b += text(760, 304, "Optional: 1000µF 10V + 100nF", 11, MUTE, "middle", "700")
+    b += text(760, 320, "only if the board resets as WiFi starts", 11, MUTE, "middle")
     # 5V on to the relay, above everything
-    b += wire(325, 146, 325, 78, "v5") + wire(325, 78, 1060, 78, "v5")
+    for x1, y1, x2, y2 in ((325, 146, 325, 78), (325, 78, 1060, 78)):
+        b += f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{COL["v5"]}" stroke-width="3" stroke-dasharray="8 5"/>\n'
     b += f'<circle cx="325" cy="146" r="5" fill="{COL["v5"]}"/>\n'
-    b += text(900, 70, "5V to the relay module's VCC (if a relay is fitted)", 12, COL["v5"], "middle", "700")
+    b += text(900, 70, "Optional: 5V to a relay module's VCC, only if a relay is fitted", 12, COL["v5"], "middle", "700")
 
     # --- alternatives
     y1 = 370
@@ -394,7 +397,8 @@ def power():
     b += f'<path d="M240 {y1 + 85}H480" stroke="#555" stroke-width="5" fill="none"/>\n'
     b += text(360, y1 + 76, "USB cable", 12, MUTE, "middle")
     b += text(540, y1 + 125, "VIN / 5V pin then gives", 12, MUTE) + text(540, y1 + 141, "about 4.7V for the relay", 12, MUTE)
-    notes = ["USB: as the old Sofar2mqtt (5V micro-USB).  Fine on its own; don't also feed the VIN / 5V pin.",
+    notes = ["USB: as the old Sofar2mqtt (5V micro-USB).  Fine on its own - the lightest build is the ESP32 "
+             "and the RS485 module on a USB charger.  Don't also feed the VIN / 5V pin.",
              "From a higher DC supply (e.g. 12V): a buck converter set to 5.0V into the VIN / 5V pin, as the "
              "5V supply above.  Set the buck before connecting it.",
              "Never feed the 3V3 pin and the VIN / 5V pin (or USB) at the same time.",
@@ -518,10 +522,10 @@ def wiring(title, left, right, path):
 
     # ---- 5V on to the relay, and the navigation RST to GPIO15, both under the board
     y5, yrst = bbtm + 40, bbtm + 70
-    s.wire([(X_5V, sp_v), (X_5V, y5), (x_rlv, y5), (x_rlv, rl_bot)], "v5", 3)
+    s.wire([(X_5V, sp_v), (X_5V, y5), (x_rlv, y5), (x_rlv, rl_bot)], "v5", 3, dash=True)
     s.dot(X_5V, sp_v, "v5")
     s.wire([(nx, l_rst), (nx + 40, l_rst), (nx + 40, yrst), (NAV_RISE, yrst), (NAV_RISE, r_bk), (PR, r_bk)], "nav")
-    o += text(BX + 40, y5 - 6, f"5V from {v5_name} → relay VCC", 11, COL["v5"], weight="700")
+    o += text(BX + 40, y5 - 6, f"Optional: 5V from {v5_name} → relay VCC (only with a relay)", 11, COL["v5"], weight="700")
     o += text(BX + 40, yrst - 6, "navigation RST → GPIO15 (Back)", 11, COL["nav"], weight="700")
 
     # ---- 3V3 and GND rails down the right-hand side, to the OLED, RS485 and relay
@@ -537,7 +541,8 @@ def wiring(title, left, right, path):
             o += cap(cx, y_g, y_v, kind=kind)
             s.dot(cx, y_g, "gnd")
             s.dot(cx, y_v, "pwr")
-        o += lines(PR + 40, y_v + 24, ["1000µF 10V + 100nF, close to", "the ESP32 (stripe / - to GND)"], 11, MUTE, gap=14)
+        o += f'<rect x="858" y="{y_g - 10}" width="70" height="{y_v - y_g + 20}" rx="6" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="6 4"/>\n'
+        o += lines(PR + 40, y_v + 24, ["Optional: 1000µF 10V + 100nF,", "only if the board resets as WiFi", "starts (stripe / - to GND)"], 11, MUTE, gap=14)
         o += text(RAIL_V - 14, y_v - 7, "3V3 rail", 11, COL["pwr"], "end", "700")
         o += text(RAIL_V - 14, y_g - 7, "GND rail", 11, COL["gnd"], "end", "700")
         notes_box = (20, 110, 450, n_top - 132)
@@ -554,7 +559,8 @@ def wiring(title, left, right, path):
             o += cap(cx, yg, yv, kind=kind)
             s.dot(cx, yg, "gnd")
             s.dot(cx, yv, "pwr")
-        o += lines(662, yg + 26, ["1000µF 10V + 100nF,", "close to the ESP32", "(stripe / - to GND)"], 11, MUTE, gap=14)
+        o += f'<rect x="590" y="{yg - 10}" width="70" height="{yv - yg + 20}" rx="6" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="6 4"/>\n'
+        o += lines(668, yg - 66, ["Optional: 1000µF 10V + 100nF,", "only if the board resets as", "WiFi starts (stripe / - to GND)"], 11, MUTE, gap=14)
         o += text(1110, yg - 8, "GND rail, from the ESP32's GND pin", 11, COL["gnd"], weight="700")
         o += text(1110, yv - 8, "3V3 rail, from the ESP32's 3V3 pin", 11, COL["pwr"], weight="700")
         notes_box = (20, yv + 30, 450, n_top - yv - 50)
@@ -575,13 +581,13 @@ def wiring(title, left, right, path):
     o += f'<rect x="{nx0}" y="{ny0}" width="{nw}" height="{nh}" rx="8" fill="#f6f7f9" stroke="#d0d4da"/>\n'
     o += text(nx0 + 14, ny0 + 24, "Notes", 14, weight="700")
     notes = [f"Power: 5V into {v5_name} and GND, or a USB charger in the USB socket - one, not both.  Never feed 3V3.",
+             "Dashed = optional.  Essential: ESP32 + RS485 module; the OLED and keys make the panel.",
              "A dot joins wires; a hop crosses without joining.",
-             "Pins are named as printed on each module; their order on your module may differ.",
              "Navigation keys are plain switches to COM, no resistors.  Never wire its RST to the "
              "ESP32's EN pin; nothing with a pull-up on GPIO12.",
              "RS485 module at 3.3V (MAX3485 or auto-direction).  MAX485 boards with DE/RE: DE+RE → GPIO33.",
-             "Relay (dashed box) only on a box that switches a CT: a 5V module with a high-level trigger "
-             "(set its H/L jumper to H); GPIO4 high = energised.  Then turn on SofarRTU2TCP > Relay fitted.",
+             "Relay (dashed) only on a box that switches a CT: a 5V module with a high-level trigger "
+             "(H/L jumper on H); GPIO4 high = on.  Then SofarRTU2TCP > CT relay > Fitted.",
              "GPIO5, 13, 18, 19, 23: spare (AlphaRTU2TCP's W5500 pins)."]
     yy = ny0 + 46
     for t in notes:
@@ -600,9 +606,154 @@ def wiring(title, left, right, path):
                                 f"Complete wiring of the {title} board with every module"))
 
 
+# ------------------------------------------------------------------ setups.svg
+
+def setups():
+    """Four ways to build it: all in one at the inverter, a remote panel on a cable, all in one away
+    from the inverter on a long RS485 run, and the lightest (no panel)."""
+    PW, PH, GAP = 680, 500, 30
+    out = text(20, 34, "Ways to build it", 20, weight="700")
+    out += text(20, 58, "Essential: the ESP32 and the RS485 module.  The OLED and keys make the panel; the relay is "
+                        "for a box that switches a CT.  Dashed = optional.", 13, MUTE)
+    y_top = 84
+
+    def enclosure(x, y, w, h, label):
+        return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="#f6f7f9" stroke="#8a8f98" '
+                f'stroke-width="2"/>\n' + text(x + 10, y - 8, label, 12, "#333", weight="700"))
+
+    def module(x, y, w, h, c, label, dash=False, sub=""):
+        colour = BOARD if c == "esp" else COL[c]
+        o = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" fill="#ffffff" stroke="{colour}" '
+             f'stroke-width="2"{' stroke-dasharray="7 5"' if dash else ""}/>\n')
+        o += text(x + w / 2, y + h / 2 + (0 if sub else 5), label, 13, colour, "middle", "700")
+        if sub:
+            o += text(x + w / 2, y + h / 2 + 16, sub, 10, MUTE, "middle")
+        return o
+
+    def inverter(x, y):
+        return (f'<rect x="{x}" y="{y}" width="120" height="150" rx="6" fill="#e9ebee" stroke="#555" stroke-width="2"/>\n'
+                + text(x + 60, y + 30, "Sofar", 14, "#333", "middle", "700")
+                + text(x + 60, y + 48, "inverter", 13, "#333", "middle")
+                + f'<rect x="{x + 30}" y="{y + 110}" width="60" height="22" rx="3" fill="#ffffff" stroke="{COL["rs"]}" stroke-width="2"/>\n'
+                + text(x + 60, y + 126, "485s", 12, COL["rs"], "middle", "700"))
+
+    def pair(x1, y1, x2, y2, label, long=False):
+        """The RS485 twisted pair: two close lines."""
+        o = ""
+        for d in (-3, 3):
+            o += (f'<path d="M{x1} {y1 + d}H{(x1 + x2) / 2}V{y2 + d}H{x2}" fill="none" stroke="{COL["rs"]}" '
+                  f'stroke-width="2.5"{' stroke-dasharray="14 4"' if long else ""}/>\n')
+        return o + text((x1 + x2) / 2 + 8, min(y1, y2) - 10 if y1 != y2 else y1 - 12, label, 11, COL["rs"], "middle", "700")
+
+    def wifi(x, y):
+        o = ""
+        for r in (8, 15, 22):
+            o += f'<path d="M{x - r * 0.7} {y - r * 0.7} A{r} {r} 0 0 1 {x + r * 0.7} {y - r * 0.7}" fill="none" stroke="#1f6feb" stroke-width="2"/>\n'
+        return o + f'<circle cx="{x}" cy="{y}" r="3" fill="#1f6feb"/>\n' + text(x + 28, y - 6, "WiFi", 11, "#1f6feb", weight="700")
+
+    def notes(x, y, rows):
+        o = ""
+        for r in rows:
+            for k, ln in enumerate(wrap(r, 92)):
+                o += text(x, y, ("•  " if k == 0 else "    ") + ln, 12, "#333")
+                y += 16
+            y += 4
+        return o
+
+    def panel(i, title):
+        col, row = i % 2, i // 2
+        x, y = 20 + col * (PW + GAP), y_top + row * (PH + GAP)
+        o = (f'<rect x="{x}" y="{y}" width="{PW}" height="{PH}" rx="12" fill="none" stroke="#d0d4da" stroke-width="1.5"/>\n'
+             + text(x + 18, y + 30, title, 16, weight="700"))
+        return o, x, y
+
+    # 1. All in one, at the inverter
+    o, x, y = panel(0, "1.  All in one box, at the inverter")
+    o += enclosure(x + 30, y + 80, 330, 250, "One box (panel on the lid)")
+    o += module(x + 50, y + 100, 130, 60, "oled", "OLED")
+    o += module(x + 200, y + 100, 140, 60, "nav", "Keys", sub="5-way + SET, RST")
+    o += module(x + 50, y + 180, 130, 70, "esp", "ESP32")
+    o += module(x + 200, y + 180, 140, 70, "rs", "RS485")
+    o += module(x + 200, y + 265, 140, 50, "relay", "Relay", dash=True)
+    o += wifi(x + 115, y + 280)
+    o += inverter(x + 520, y + 120)
+    o += pair(x + 340, y + 215, x + 520, y + 241, "short twisted pair")
+    o += notes(x + 24, y + 372, [
+        "The simplest: everything in one enclosure fixed beside (or on) the inverter, the panel on its lid.",
+        "Short RS485 run; the relay sits next to the CT wiring it switches.",
+        "Power: a USB charger, or 5V into VIN / 5V (power.svg)."])
+    out += o
+
+    # 2. Box at the inverter, panel on a cable
+    o, x, y = panel(1, "2.  Box at the inverter, panel on a cable")
+    o += enclosure(x + 30, y + 80, 180, 250, "Panel plate, ~10 x 5 cm")
+    o += module(x + 50, y + 100, 140, 70, "oled", "OLED")
+    o += module(x + 50, y + 190, 140, 70, "nav", "Keys", sub="5-way + SET, RST")
+    o += enclosure(x + 330, y + 80, 170, 250, "Box at the inverter")
+    o += module(x + 345, y + 100, 140, 60, "esp", "ESP32")
+    o += module(x + 345, y + 175, 140, 60, "rs", "RS485")
+    o += module(x + 345, y + 250, 140, 50, "relay", "Relay", dash=True)
+    o += wifi(x + 420, y + 360)
+    # the panel cable: 11 conductors
+    o += f'<path d="M210 0" />\n'
+    for k in range(11):
+        yy = y + 150 + k * 6
+        c = (COL["pwr"], COL["gnd"], COL["oled"], COL["oled"])[k] if k < 4 else COL["nav"]
+        o += f'<line x1="{x + 210}" y1="{yy}" x2="{x + 330}" y2="{yy}" stroke="{c}" stroke-width="2"/>\n'
+    o += text(x + 270, y + 138, "~1.5 m, 11 wires", 11, "#333", "middle", "700")
+    o += lines(x + 270, y + 232, ["3V3, GND,", "SDA, SCL,", "UP DWN LFT", "RHT MID SET RST"], 10, MUTE, "middle", gap=13)
+    o += inverter(x + 545, y + 120)
+    o += pair(x + 500, y + 205, x + 545, y + 241, "")
+    o += notes(x + 24, y + 372, [
+        "A small plate with the screen and keys as a nearby remote; the ESP32, RS485 and relay stay by the inverter.",
+        "11 wires: 3.3V, GND, the OLED's SDA and SCL, and the seven keys (plain switches to GND).",
+        "I2C is meant for short runs: 1.5 m of multicore or ribbon usually works.  Keep it away from mains "
+        "cables; if the screen glitches, shorten it (or slow the OLED's clock - a one-line change).",
+        "The keys don't mind the length."])
+    out += o
+
+    # 3. All in one, away from the inverter, on a long RS485 run
+    o, x, y = panel(2, "3.  All in one box, away from the inverter")
+    o += enclosure(x + 30, y + 80, 330, 190, "One box, e.g. indoors")
+    o += module(x + 50, y + 100, 130, 60, "oled", "OLED")
+    o += module(x + 200, y + 100, 140, 60, "nav", "Keys", sub="5-way + SET, RST")
+    o += module(x + 50, y + 180, 130, 70, "esp", "ESP32")
+    o += module(x + 200, y + 180, 140, 70, "rs", "RS485")
+    o += wifi(x + 115, y + 300)
+    o += inverter(x + 520, y + 120)
+    o += pair(x + 340, y + 215, x + 520, y + 241, "long twisted pair", long=True)
+    o += notes(x + 24, y + 372, [
+        "RS485 is built for distance (tens of metres and more), so the whole box can live where you "
+        "want the panel - two wires to the inverter instead of eleven.",
+        "Power from a USB charger where the box is.",
+        "A relay must sit by the CT wiring, so this suits a box without one."])
+    out += o
+
+    # 4. The lightest: no panel
+    o, x, y = panel(3, "4.  The lightest: no panel")
+    o += enclosure(x + 30, y + 80, 330, 120, "Two parts")
+    o += module(x + 50, y + 105, 130, 70, "esp", "ESP32")
+    o += module(x + 200, y + 105, 140, 70, "rs", "RS485")
+    o += wifi(x + 115, y + 240)
+    o += inverter(x + 520, y + 90)
+    o += pair(x + 340, y + 140, x + 520, y + 211, "twisted pair")
+    o += notes(x + 24, y + 372, [
+        "Just the ESP32 and the RS485 module on a USB charger.",
+        "Everything the panel does is on the web panel (http://<name>.local/ - the same screen and keys), "
+        "and Home Assistant reads and controls it over Modbus TCP.",
+        "It joins the WiFi built in from secrets.h; change networks from the web panel."])
+    out += o
+
+    h = y_top + 2 * PH + GAP + 20
+    (OUT / "setups.svg").write_text(svg(2 * PW + GAP + 40, h, out, "Four ways to build the box: all in one at the "
+                                        "inverter, a remote panel on a cable, all in one away on a long RS485 run, "
+                                        "and no panel"))
+
+
 board("ESP32 DevKit V1, 30-pin", DEVKIT_30_LEFT, DEVKIT_30_RIGHT, "pinout-30pin.svg")
 board("ESP32 DevKitC style, 38-pin", DEVKIT_38_LEFT, DEVKIT_38_RIGHT, "pinout-38pin.svg")
 power()
+setups()
 wiring("ESP32 DevKit V1, 30-pin", DEVKIT_30_LEFT, DEVKIT_30_RIGHT, "wiring-30pin.svg")
 wiring("ESP32 DevKitC style, 38-pin", DEVKIT_38_LEFT, DEVKIT_38_RIGHT, "wiring-38pin.svg")
 print("Wrote", ", ".join(p.name for p in sorted(OUT.glob("*.svg"))))

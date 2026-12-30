@@ -88,6 +88,7 @@ namespace
 	}
 
 	bool searching = false;
+	uint16_t healthRegister = HEALTH_CHECK_REGISTER;	// One every inverter of the chosen model has
 	uint8_t consecutiveFailures = 0;
 	uint32_t pausedUntil = 0;		// 0 = not paused
 	bool testing = false;			// The single request after a pause
@@ -140,7 +141,7 @@ namespace
 			{
 				// Is the inverter really silent, or just not answering these particular registers?
 				// (A B3 ignores reads of registers it doesn't have.)  Ask for one every model has.
-				const uint8_t health[] = { 0x03, HEALTH_CHECK_REGISTER >> 8, HEALTH_CHECK_REGISTER & 0xFF, 0x00, 0x01 };
+				const uint8_t health[] = { 0x03, static_cast<uint8_t>(healthRegister >> 8), static_cast<uint8_t>(healthRegister & 0xFF), 0x00, 0x01 };
 				uint8_t healthReply[ModbusRtu::MAX_PDU];	// A late reply to an earlier read can be this big
 				size_t healthLength = 0;
 				counters.transactions++;
@@ -175,6 +176,8 @@ namespace
 namespace bus
 {
 	void begin(uint32_t baudRate) { rtu.begin(baudRate, INVERTER_SLAVE_ID); }
+	void setHealthRegister(uint16_t reg) { healthRegister = reg; }
+	uint16_t healthCheckRegister() { return healthRegister; }
 	void setSearching(bool on) { searching = on; if (on) { pausedUntil = 0; consecutiveFailures = 0; testing = false; } }
 	bool paused() { return pausedUntil != 0 && static_cast<int32_t>(millis() - pausedUntil) < 0; }
 	void setBaudRate(uint32_t baudRate) { rtu.setBaudRate(baudRate); clearCache(); }

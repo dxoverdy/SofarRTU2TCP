@@ -37,6 +37,7 @@ namespace
 		s.minSoc = clampValue<uint8_t>(s.minSoc, 0, 90);
 		if (s.minSoc + 10 > s.maxSoc) s.minSoc = static_cast<uint8_t>(s.maxSoc - 10);	// Keep them apart
 		if (s.floorAction > 1) s.floorAction = 0;
+		if (s.model > 2) s.model = 0;
 		for (uint8_t i = 0; i < PERIODS; i++)
 		{
 			settings::validatePeriod(s.charge[i]);
@@ -82,6 +83,7 @@ namespace settings
 		const Settings defaults;
 		current.screenTimeoutSeconds = prefs.getUShort("scrTo", defaults.screenTimeoutSeconds);
 		if (prefs.isKey("tz")) prefs.getString("tz", current.timeZone, sizeof(current.timeZone));
+		current.model = prefs.getUChar("model", defaults.model);
 		current.relayFitted = prefs.getBool("relayFit", defaults.relayFitted);
 		current.ctRelay = prefs.getBool("ctRelay", defaults.ctRelay);
 		if (prefs.isKey("name")) prefs.getString("name", current.deviceName, sizeof(current.deviceName));
@@ -102,7 +104,7 @@ namespace settings
 			loadPeriod(key, current.discharge[i]);
 		}
 		validate(current);
-		LOGF("Settings: screen %us, time zone %s, relay %s", current.screenTimeoutSeconds, current.timeZone,
+		LOGF("Settings: inverter model %u, screen %us, time zone %s, relay %s", current.model, current.screenTimeoutSeconds, current.timeZone,
 			 !current.relayFitted ? "not fitted" : current.ctRelay ? "high (CT cut)" : "low (CT on)");
 		LOGF("Device name %s, WiFi %s", current.deviceName, current.wifiSsid[0] ? current.wifiSsid : "(built-in network)");
 		LOGF("Modbus TCP writes %s", current.modbusTcpWrites ? "allowed (0x1200-0x1215)" : "off");
@@ -114,8 +116,13 @@ namespace settings
 	{
 		p.start = p.start % (24 * 60);
 		p.end = p.end % (24 * 60);
-		p.watts = clampValue<uint16_t>(p.watts, 0, CONTROL_MAX_WATTS);
+		p.watts = clampValue<uint16_t>(p.watts, 0, maxWatts());
 		p.soc = clampValue<uint8_t>(p.soc, 0, 100);
+	}
+
+	uint16_t maxWatts()
+	{
+		return current.model == 0 ? CONTROL_MAX_WATTS : CONTROL_MAX_WATTS_HYBRID;	// 0: ME3000SP
 	}
 
 	Settings& get()
@@ -142,6 +149,7 @@ namespace settings
 		// Preferences only writes to flash when a value actually changes.
 		prefs.putUShort("scrTo", current.screenTimeoutSeconds);
 		prefs.putString("tz", current.timeZone);
+		prefs.putUChar("model", current.model);
 		prefs.putBool("relayFit", current.relayFitted);
 		prefs.putBool("ctRelay", current.ctRelay);
 		prefs.putString("name", current.deviceName);

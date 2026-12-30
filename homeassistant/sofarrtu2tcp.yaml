@@ -1,0 +1,769 @@
+# SofarRTU2TCP - a Sofar ME3000SP (or HYD-ES) over Modbus TCP: a package for Home Assistant.
+#
+# Copy into your config's packages folder (configuration.yaml: homeassistant: packages:
+# !include_dir_named packages), change host to your box's address, and restart.  Remove the file and
+# restart to take it all away.  The dashboard to go with it is sofar-dashboard.yaml.
+#
+# Readings are the inverter's own registers, passed through by the box (function 03, unit 1).  The
+# box caches for 10 s and reads the inverter every 5 s, so polling every 10 s costs the inverter
+# nothing extra.  Signs as Sofar's: battery + charging / - discharging, grid + exporting / - importing.
+# Battery control is the box's own registers at 0xA000 (40960) - see the README's register tables.
+#
+# HYD-ES: the same registers, except battery voltage is 0.1 V (set its scale to 0.1).
+# HYD EP/KTL: a different register map - see the README's tables; this package doesn't fit it.
+
+modbus:
+  - name: sofarrtu2tcp
+    type: tcp
+    host: 192.168.1.89
+    port: 502
+    timeout: 5
+    delay: 1
+    sensors:
+      # --- Live power (W), every 10 s -------------------------------------------------------
+      - name: Sofar grid power
+        unique_id: sofarrtu2tcp_grid_power
+        slave: 1
+        address: 530            # 0x0212 int16, x10 W, + exporting / - importing
+        data_type: int16
+        scale: 10
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        scan_interval: 10
+      - name: Sofar battery power
+        unique_id: sofarrtu2tcp_battery_power
+        slave: 1
+        address: 525            # 0x020D int16, x10 W, + charging / - discharging
+        data_type: int16
+        scale: 10
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        scan_interval: 10
+      - name: Sofar solar power
+        unique_id: sofarrtu2tcp_solar_power
+        slave: 1
+        address: 533            # 0x0215, x10 W: the solar CT (AC-coupled PV)
+        data_type: uint16
+        scale: 10
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        scan_interval: 10
+      - name: Sofar load
+        unique_id: sofarrtu2tcp_load
+        slave: 1
+        address: 531            # 0x0213, x10 W: the house
+        data_type: uint16
+        scale: 10
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        scan_interval: 10
+      - name: Sofar inverter power
+        unique_id: sofarrtu2tcp_inverter_power
+        slave: 1
+        address: 532            # 0x0214 int16, x10 W, + out of the inverter
+        data_type: int16
+        scale: 10
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        scan_interval: 10
+      - name: Sofar battery SOC
+        unique_id: sofarrtu2tcp_battery_soc
+        slave: 1
+        address: 528            # 0x0210, %.  Stops at 99% on some units when full
+        data_type: uint16
+        unit_of_measurement: "%"
+        device_class: battery
+        state_class: measurement
+        scan_interval: 10
+      - name: Sofar running state
+        unique_id: sofarrtu2tcp_running_state
+        slave: 1
+        address: 512            # 0x0200: 0 waiting/standby, 1 check charge, 2 charging, 3 check discharge,
+        data_type: uint16       # 4 discharging, 5 EPS, 6 fault, 7 permanent fault (ME3000SP)
+        scan_interval: 10
+      # --- Voltage, current, frequency, temperature ------------------------------------------
+      - name: Sofar battery voltage
+        unique_id: sofarrtu2tcp_battery_voltage
+        slave: 1
+        address: 526            # 0x020E: 0.01 V on the ME3000SP (0.1 V on a HYD-ES)
+        data_type: uint16
+        scale: 0.01
+        precision: 2
+        unit_of_measurement: V
+        device_class: voltage
+        state_class: measurement
+        scan_interval: 30
+      - name: Sofar battery current
+        unique_id: sofarrtu2tcp_battery_current
+        slave: 1
+        address: 527            # 0x020F int16, 0.01 A, + charging
+        data_type: int16
+        scale: 0.01
+        precision: 2
+        unit_of_measurement: A
+        device_class: current
+        state_class: measurement
+        scan_interval: 10
+      - name: Sofar battery temperature
+        unique_id: sofarrtu2tcp_battery_temperature
+        slave: 1
+        address: 529            # 0x0211 int16, °C
+        data_type: int16
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        scan_interval: 60
+      - name: Sofar grid voltage
+        unique_id: sofarrtu2tcp_grid_voltage
+        slave: 1
+        address: 518            # 0x0206, 0.1 V
+        data_type: uint16
+        scale: 0.1
+        precision: 1
+        unit_of_measurement: V
+        device_class: voltage
+        state_class: measurement
+        scan_interval: 30
+      - name: Sofar grid current
+        unique_id: sofarrtu2tcp_grid_current
+        slave: 1
+        address: 519            # 0x0207 int16, 0.01 A
+        data_type: int16
+        scale: 0.01
+        precision: 2
+        unit_of_measurement: A
+        device_class: current
+        state_class: measurement
+        scan_interval: 30
+      - name: Sofar grid frequency
+        unique_id: sofarrtu2tcp_grid_frequency
+        slave: 1
+        address: 524            # 0x020C, 0.01 Hz
+        data_type: uint16
+        scale: 0.01
+        precision: 2
+        unit_of_measurement: Hz
+        device_class: frequency
+        state_class: measurement
+        scan_interval: 30
+      - name: Sofar EPS voltage
+        unique_id: sofarrtu2tcp_eps_voltage
+        slave: 1
+        address: 534            # 0x0216, 0.1 V
+        data_type: uint16
+        scale: 0.1
+        precision: 1
+        unit_of_measurement: V
+        device_class: voltage
+        state_class: measurement
+        scan_interval: 60
+      - name: Sofar inverter temperature
+        unique_id: sofarrtu2tcp_inverter_temperature
+        slave: 1
+        address: 568            # 0x0238 int16, °C
+        data_type: int16
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        scan_interval: 60
+      - name: Sofar heat sink temperature
+        unique_id: sofarrtu2tcp_heatsink_temperature
+        slave: 1
+        address: 569            # 0x0239 int16, °C
+        data_type: int16
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        scan_interval: 60
+      - name: Sofar battery cycles
+        unique_id: sofarrtu2tcp_battery_cycles
+        slave: 1
+        address: 556            # 0x022C
+        data_type: uint16
+        state_class: total_increasing
+        scan_interval: 300
+      - name: Sofar battery health
+        unique_id: sofarrtu2tcp_battery_health
+        slave: 1
+        address: 567            # 0x0237, % (state of health)
+        data_type: uint16
+        unit_of_measurement: "%"
+        state_class: measurement
+        scan_interval: 300
+      # --- Today's energy (kWh, 0.01 resolution, reset at midnight by the inverter) ----------
+      # These feed the Energy dashboard: total_increasing treats the midnight reset as a new cycle.
+      - name: Sofar solar today
+        unique_id: sofarrtu2tcp_solar_today
+        slave: 1
+        address: 536            # 0x0218
+        data_type: uint16
+        scale: 0.01
+        precision: 2
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        scan_interval: 60
+      - name: Sofar export today
+        unique_id: sofarrtu2tcp_export_today
+        slave: 1
+        address: 537            # 0x0219
+        data_type: uint16
+        scale: 0.01
+        precision: 2
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        scan_interval: 60
+      - name: Sofar import today
+        unique_id: sofarrtu2tcp_import_today
+        slave: 1
+        address: 538            # 0x021A
+        data_type: uint16
+        scale: 0.01
+        precision: 2
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        scan_interval: 60
+      - name: Sofar load today
+        unique_id: sofarrtu2tcp_load_today
+        slave: 1
+        address: 539            # 0x021B
+        data_type: uint16
+        scale: 0.01
+        precision: 2
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        scan_interval: 60
+      - name: Sofar battery charged today
+        unique_id: sofarrtu2tcp_charged_today
+        slave: 1
+        address: 548            # 0x0224
+        data_type: uint16
+        scale: 0.01
+        precision: 2
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        scan_interval: 60
+      - name: Sofar battery discharged today
+        unique_id: sofarrtu2tcp_discharged_today
+        slave: 1
+        address: 549            # 0x0225
+        data_type: uint16
+        scale: 0.01
+        precision: 2
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        scan_interval: 60
+      # --- Lifetime totals (whole kWh, 32 bit high word first) -------------------------------
+      - name: Sofar solar total
+        unique_id: sofarrtu2tcp_solar_total
+        slave: 1
+        address: 540            # 0x021C-0x021D
+        data_type: uint32
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        scan_interval: 600
+      - name: Sofar export total
+        unique_id: sofarrtu2tcp_export_total
+        slave: 1
+        address: 542            # 0x021E-0x021F
+        data_type: uint32
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        scan_interval: 600
+      - name: Sofar import total
+        unique_id: sofarrtu2tcp_import_total
+        slave: 1
+        address: 544            # 0x0220-0x0221
+        data_type: uint32
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        scan_interval: 600
+      - name: Sofar load total
+        unique_id: sofarrtu2tcp_load_total
+        slave: 1
+        address: 546            # 0x0222-0x0223
+        data_type: uint32
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        scan_interval: 600
+      - name: Sofar battery charged total
+        unique_id: sofarrtu2tcp_charged_total
+        slave: 1
+        address: 550            # 0x0226-0x0227
+        data_type: uint32
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        scan_interval: 600
+      - name: Sofar battery discharged total
+        unique_id: sofarrtu2tcp_discharged_total
+        slave: 1
+        address: 552            # 0x0228-0x0229
+        data_type: uint32
+        unit_of_measurement: kWh
+        device_class: energy
+        state_class: total_increasing
+        scan_interval: 600
+
+      # --- The box's battery control (its own registers, 0xA000 = 40960) ---------------------
+      - name: Sofar control asking
+        unique_id: sofarrtu2tcp_control_action
+        slave: 1
+        address: 40963          # 0xA003: 0 nothing, 1 auto, 2 charge, 3 discharge, 4 standby
+        data_type: uint16
+        scan_interval: 10
+      - name: Sofar control watts
+        unique_id: sofarrtu2tcp_control_watts
+        slave: 1
+        address: 40964          # 0xA004
+        data_type: uint16
+        unit_of_measurement: W
+        scan_interval: 10
+      - name: Sofar control reason
+        unique_id: sofarrtu2tcp_control_reason
+        slave: 1
+        address: 40965          # 0xA005: 0 off, 1 manual, 2 charge period, 3 discharge period, 4 no period,
+        data_type: uint16       # 5 clock not set, 6 no readings, 7 CT relay on, 8 not for this model
+        scan_interval: 10
+      - name: Sofar control reply
+        unique_id: sofarrtu2tcp_control_reply
+        slave: 1
+        address: 40966          # 0xA006: the inverter's last reply (low byte 0 = accepted); 65535 = none yet
+        data_type: uint16
+        scan_interval: 30
+      - name: Sofar control held
+        unique_id: sofarrtu2tcp_control_held
+        slave: 1
+        address: 40968          # 0xA008: 1 = a period reached its target and is holding
+        data_type: uint16
+        scan_interval: 30
+      - name: Sofar control guard
+        unique_id: sofarrtu2tcp_control_guard
+        slave: 1
+        address: 40975          # 0xA00F: 0 none, 1 at the floor, 2 at the ceiling, 3 battery save
+        data_type: uint16
+        scan_interval: 30
+      - name: Sofar control period
+        unique_id: sofarrtu2tcp_control_period
+        slave: 1
+        address: 40976          # 0xA010: which period (1-5) is running
+        data_type: uint16
+        scan_interval: 30
+      - name: Sofar override
+        unique_id: sofarrtu2tcp_override
+        slave: 1
+        address: 40961          # 0xA001: 0 schedule, 1 auto, 2 charge, 3 discharge, 4 standby, 5 battery save
+        data_type: uint16
+        scan_interval: 10
+      - name: Sofar override watts
+        unique_id: sofarrtu2tcp_override_watts
+        slave: 1
+        address: 40962          # 0xA002
+        data_type: uint16
+        unit_of_measurement: W
+        scan_interval: 30
+      - name: Sofar max charge
+        unique_id: sofarrtu2tcp_max_soc
+        slave: 1
+        address: 40972          # 0xA00C
+        data_type: uint16
+        unit_of_measurement: "%"
+        scan_interval: 60
+      - name: Sofar min charge
+        unique_id: sofarrtu2tcp_min_soc
+        slave: 1
+        address: 40973          # 0xA00D
+        data_type: uint16
+        unit_of_measurement: "%"
+        scan_interval: 60
+      - name: Sofar schedule clock
+        unique_id: sofarrtu2tcp_schedule_clock
+        slave: 1
+        address: 40969          # 0xA009: the schedule's time, HHMM (in the box's time zone)
+        data_type: uint16
+        scan_interval: 60
+      # The ten periods in two reads: five registers each (enabled, start HHMM, end HHMM, W, %).
+      - name: Sofar charge periods
+        unique_id: sofarrtu2tcp_charge_periods
+        slave: 1
+        address: 40992          # 0xA020-0xA038: Charge 1-5
+        data_type: custom
+        structure: ">25H"
+        count: 25
+        scan_interval: 60
+      - name: Sofar discharge periods
+        unique_id: sofarrtu2tcp_discharge_periods
+        slave: 1
+        address: 41017          # 0xA039-0xA051: Discharge 1-5
+        data_type: custom
+        structure: ">25H"
+        count: 25
+        scan_interval: 60
+
+    switches:
+      - name: Sofar battery control
+        unique_id: sofarrtu2tcp_control
+        slave: 1
+        address: 40960          # 0xA000: on = the box runs the schedule (inverter in Passive mode)
+        write_type: holding
+        command_on: 1
+        command_off: 0
+        verify:
+          input_type: holding
+          address: 40960
+          state_on: 1
+          state_off: 0
+      # Only on a box with a CT relay fitted (writes are refused otherwise).
+      - name: Sofar CT relay
+        unique_id: sofarrtu2tcp_ct_relay
+        slave: 1
+        address: 40970          # 0xA00A: on = relay on (CT cut, battery standby if linked)
+        write_type: holding
+        command_on: 1
+        command_off: 0
+        verify:
+          input_type: holding
+          address: 40970
+          state_on: 1
+          state_off: 0
+
+template:
+  - sensor:
+      - name: Sofar grid power importing
+        unique_id: sofarrtu2tcp_grid_importing
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "{{ [0 - (states('sensor.sofar_grid_power') | int(0)), 0] | max }}"
+        availability: "{{ has_value('sensor.sofar_grid_power') }}"
+      - name: Sofar grid power exporting
+        unique_id: sofarrtu2tcp_grid_exporting
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "{{ [states('sensor.sofar_grid_power') | int(0), 0] | max }}"
+        availability: "{{ has_value('sensor.sofar_grid_power') }}"
+      - name: Sofar battery power charging
+        unique_id: sofarrtu2tcp_battery_charging
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "{{ [states('sensor.sofar_battery_power') | int(0), 0] | max }}"
+        availability: "{{ has_value('sensor.sofar_battery_power') }}"
+      - name: Sofar battery power discharging
+        unique_id: sofarrtu2tcp_battery_discharging
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "{{ [0 - (states('sensor.sofar_battery_power') | int(0)), 0] | max }}"
+        availability: "{{ has_value('sensor.sofar_battery_power') }}"
+      - name: Sofar state
+        unique_id: sofarrtu2tcp_state_text
+        icon: mdi:information-outline
+        state: >
+          {{ {0: 'Waiting / standby', 1: 'Checking (charge)', 2: 'Charging', 3: 'Checking (discharge)',
+              4: 'Discharging', 5: 'EPS', 6: 'Fault', 7: 'Permanent fault'}
+             .get(states('sensor.sofar_running_state') | int(-1), 'Unknown') }}
+        availability: "{{ has_value('sensor.sofar_running_state') }}"
+      - name: Sofar battery status
+        unique_id: sofarrtu2tcp_battery_status
+        icon: mdi:battery-sync
+        state: >
+          {% set act = {0: 'Nothing', 1: 'Auto', 2: 'Charge', 3: 'Discharge', 4: 'Standby'}
+                       .get(states('sensor.sofar_control_asking') | int(0), '?') %}
+          {% set why = {0: 'control off', 1: 'manual override', 2: 'Charge period', 3: 'Discharge period',
+                        4: 'no period', 5: 'clock not set', 6: 'no readings', 7: 'CT relay on',
+                        8: 'not for this model'}.get(states('sensor.sofar_control_reason') | int(0), '?') %}
+          {% set r = states('sensor.sofar_control_reason') | int(0) %}
+          {% set w = states('sensor.sofar_control_watts') | int(0) %}
+          {% set p = states('sensor.sofar_control_period') | int(0) %}
+          {% if r == 0 %}Control off{% else %}{{ act }}{{ (' ' ~ w ~ ' W') if act in ['Charge', 'Discharge'] else '' }} - {{ why }}{{ (' ' ~ p) if r in [2, 3] else '' }}{{ ' (holding)' if states('sensor.sofar_control_held') == '1' else '' }}{% endif %}
+        availability: "{{ has_value('sensor.sofar_control_reason') }}"
+      - name: Sofar inverter reply
+        unique_id: sofarrtu2tcp_reply_text
+        icon: mdi:message-reply-text-outline
+        state: >
+          {% set v = states('sensor.sofar_control_reply') | int(65535) %}
+          {% if v == 65535 %}Nothing sent yet
+          {% else %}{{ {0: 'Accepted', 1: 'Not in Passive mode', 2: 'CRC error', 3: 'Busy', 4: 'Invalid value'}
+                       .get(v % 256, 'Code ' ~ (v % 256)) }}{{ ' - battery full' if (v // 256) % 8 >= 4 else '' }}{{ ' - battery flat' if (v // 256) % 16 >= 8 else '' }}{% endif %}
+        availability: "{{ has_value('sensor.sofar_control_reply') }}"
+  # The ten periods as text ("On 00:30-07:30, 2000 W, to 100%"), from the two block reads.
+  - sensor:
+      - name: Sofar charge 1
+        unique_id: sofarrtu2tcp_charge_1
+        icon: mdi:calendar-clock
+        state: >
+          {% set v = states('sensor.sofar_charge_periods').split(',') %}
+          {% if v | count < 25 %}unknown{% else %}{% set s = v[1] | int %}{% set e = v[2] | int %}{{ 'On' if v[0] | int == 1 else 'Off' }} {{ '%02d:%02d-%02d:%02d' | format(s // 100, s % 100, e // 100, e % 100) }}, {{ v[3] | int }} W, to {{ v[4] | int }}%{% endif %}
+        availability: "{{ has_value('sensor.sofar_charge_periods') }}"
+      - name: Sofar charge 2
+        unique_id: sofarrtu2tcp_charge_2
+        icon: mdi:calendar-clock
+        state: >
+          {% set v = states('sensor.sofar_charge_periods').split(',') %}
+          {% if v | count < 25 %}unknown{% else %}{% set s = v[6] | int %}{% set e = v[7] | int %}{{ 'On' if v[5] | int == 1 else 'Off' }} {{ '%02d:%02d-%02d:%02d' | format(s // 100, s % 100, e // 100, e % 100) }}, {{ v[8] | int }} W, to {{ v[9] | int }}%{% endif %}
+        availability: "{{ has_value('sensor.sofar_charge_periods') }}"
+      - name: Sofar charge 3
+        unique_id: sofarrtu2tcp_charge_3
+        icon: mdi:calendar-clock
+        state: >
+          {% set v = states('sensor.sofar_charge_periods').split(',') %}
+          {% if v | count < 25 %}unknown{% else %}{% set s = v[11] | int %}{% set e = v[12] | int %}{{ 'On' if v[10] | int == 1 else 'Off' }} {{ '%02d:%02d-%02d:%02d' | format(s // 100, s % 100, e // 100, e % 100) }}, {{ v[13] | int }} W, to {{ v[14] | int }}%{% endif %}
+        availability: "{{ has_value('sensor.sofar_charge_periods') }}"
+      - name: Sofar charge 4
+        unique_id: sofarrtu2tcp_charge_4
+        icon: mdi:calendar-clock
+        state: >
+          {% set v = states('sensor.sofar_charge_periods').split(',') %}
+          {% if v | count < 25 %}unknown{% else %}{% set s = v[16] | int %}{% set e = v[17] | int %}{{ 'On' if v[15] | int == 1 else 'Off' }} {{ '%02d:%02d-%02d:%02d' | format(s // 100, s % 100, e // 100, e % 100) }}, {{ v[18] | int }} W, to {{ v[19] | int }}%{% endif %}
+        availability: "{{ has_value('sensor.sofar_charge_periods') }}"
+      - name: Sofar charge 5
+        unique_id: sofarrtu2tcp_charge_5
+        icon: mdi:calendar-clock
+        state: >
+          {% set v = states('sensor.sofar_charge_periods').split(',') %}
+          {% if v | count < 25 %}unknown{% else %}{% set s = v[21] | int %}{% set e = v[22] | int %}{{ 'On' if v[20] | int == 1 else 'Off' }} {{ '%02d:%02d-%02d:%02d' | format(s // 100, s % 100, e // 100, e % 100) }}, {{ v[23] | int }} W, to {{ v[24] | int }}%{% endif %}
+        availability: "{{ has_value('sensor.sofar_charge_periods') }}"
+      - name: Sofar discharge 1
+        unique_id: sofarrtu2tcp_discharge_1
+        icon: mdi:calendar-clock
+        state: >
+          {% set v = states('sensor.sofar_discharge_periods').split(',') %}
+          {% if v | count < 25 %}unknown{% else %}{% set s = v[1] | int %}{% set e = v[2] | int %}{{ 'On' if v[0] | int == 1 else 'Off' }} {{ '%02d:%02d-%02d:%02d' | format(s // 100, s % 100, e // 100, e % 100) }}, {{ v[3] | int }} W, down to {{ v[4] | int }}%{% endif %}
+        availability: "{{ has_value('sensor.sofar_discharge_periods') }}"
+      - name: Sofar discharge 2
+        unique_id: sofarrtu2tcp_discharge_2
+        icon: mdi:calendar-clock
+        state: >
+          {% set v = states('sensor.sofar_discharge_periods').split(',') %}
+          {% if v | count < 25 %}unknown{% else %}{% set s = v[6] | int %}{% set e = v[7] | int %}{{ 'On' if v[5] | int == 1 else 'Off' }} {{ '%02d:%02d-%02d:%02d' | format(s // 100, s % 100, e // 100, e % 100) }}, {{ v[8] | int }} W, down to {{ v[9] | int }}%{% endif %}
+        availability: "{{ has_value('sensor.sofar_discharge_periods') }}"
+      - name: Sofar discharge 3
+        unique_id: sofarrtu2tcp_discharge_3
+        icon: mdi:calendar-clock
+        state: >
+          {% set v = states('sensor.sofar_discharge_periods').split(',') %}
+          {% if v | count < 25 %}unknown{% else %}{% set s = v[11] | int %}{% set e = v[12] | int %}{{ 'On' if v[10] | int == 1 else 'Off' }} {{ '%02d:%02d-%02d:%02d' | format(s // 100, s % 100, e // 100, e % 100) }}, {{ v[13] | int }} W, down to {{ v[14] | int }}%{% endif %}
+        availability: "{{ has_value('sensor.sofar_discharge_periods') }}"
+      - name: Sofar discharge 4
+        unique_id: sofarrtu2tcp_discharge_4
+        icon: mdi:calendar-clock
+        state: >
+          {% set v = states('sensor.sofar_discharge_periods').split(',') %}
+          {% if v | count < 25 %}unknown{% else %}{% set s = v[16] | int %}{% set e = v[17] | int %}{{ 'On' if v[15] | int == 1 else 'Off' }} {{ '%02d:%02d-%02d:%02d' | format(s // 100, s % 100, e // 100, e % 100) }}, {{ v[18] | int }} W, down to {{ v[19] | int }}%{% endif %}
+        availability: "{{ has_value('sensor.sofar_discharge_periods') }}"
+      - name: Sofar discharge 5
+        unique_id: sofarrtu2tcp_discharge_5
+        icon: mdi:calendar-clock
+        state: >
+          {% set v = states('sensor.sofar_discharge_periods').split(',') %}
+          {% if v | count < 25 %}unknown{% else %}{% set s = v[21] | int %}{% set e = v[22] | int %}{{ 'On' if v[20] | int == 1 else 'Off' }} {{ '%02d:%02d-%02d:%02d' | format(s // 100, s % 100, e // 100, e % 100) }}, {{ v[23] | int }} W, down to {{ v[24] | int }}%{% endif %}
+        availability: "{{ has_value('sensor.sofar_discharge_periods') }}"
+
+# --- Helpers for the Battery tab ---------------------------------------------------------------
+input_select:
+  sofar_override:
+    name: Sofar override
+    icon: mdi:gesture-tap-button
+    options:
+      - Schedule
+      - Auto
+      - Charge
+      - Discharge
+      - Standby
+      - Battery save
+  sofar_period:
+    name: Sofar period
+    icon: mdi:calendar-clock
+    options: [Charge 1, Charge 2, Charge 3, Charge 4, Charge 5,
+              Discharge 1, Discharge 2, Discharge 3, Discharge 4, Discharge 5]
+
+input_number:
+  sofar_override_power:
+    name: Sofar override power
+    min: 100
+    max: 3000                   # 6000 on a HYD-ES
+    step: 100
+    mode: box
+    unit_of_measurement: W
+    icon: mdi:flash
+  sofar_max_charge:
+    name: Sofar max charge
+    min: 20
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    icon: mdi:battery-high
+  sofar_min_charge:
+    name: Sofar min charge
+    min: 0
+    max: 90
+    step: 1
+    unit_of_measurement: "%"
+    icon: mdi:battery-low
+  sofar_period_watts:
+    name: Sofar period power
+    min: 0
+    max: 3000                   # 6000 on a HYD-ES
+    step: 100
+    mode: box
+    unit_of_measurement: W
+    icon: mdi:flash
+  sofar_period_soc:
+    name: Sofar period target
+    min: 0
+    max: 100
+    step: 1
+    unit_of_measurement: "%"
+    icon: mdi:battery-50
+
+input_boolean:
+  sofar_period_enabled:
+    name: Sofar period on
+    icon: mdi:calendar-check
+
+input_datetime:
+  sofar_period_start:
+    name: Sofar period start
+    has_date: false
+    has_time: true
+  sofar_period_end:
+    name: Sofar period end
+    has_date: false
+    has_time: true
+
+script:
+  # Override: write the power (0xA002) first, then what to do (0xA001).  Needs control on.
+  sofar_override_apply:
+    alias: Sofar apply override
+    icon: mdi:play-circle-outline
+    mode: single
+    sequence:
+      - action: modbus.write_register
+        data: {hub: sofarrtu2tcp, slave: 1, address: 40962, value: "{{ states('input_number.sofar_override_power') | int(0) }}"}
+      - action: modbus.write_register
+        data:
+          hub: sofarrtu2tcp
+          slave: 1
+          address: 40961
+          value: >
+            {{ {'Schedule': 0, 'Auto': 1, 'Charge': 2, 'Discharge': 3, 'Standby': 4, 'Battery save': 5}
+               .get(states('input_select.sofar_override'), 0) }}
+      - &sofar_refresh
+        action: homeassistant.update_entity
+        target:
+          entity_id: [sensor.sofar_override, sensor.sofar_control_asking, sensor.sofar_control_watts,
+                      sensor.sofar_control_reason]
+  sofar_back_to_schedule:
+    alias: Sofar back to the schedule
+    icon: mdi:calendar-sync
+    mode: single
+    sequence:
+      - action: modbus.write_register
+        data: {hub: sofarrtu2tcp, slave: 1, address: 40961, value: 0}
+      - action: input_select.select_option
+        target: {entity_id: input_select.sofar_override}
+        data: {option: Schedule}
+      - *sofar_refresh
+  sofar_limits_save:
+    alias: Sofar save limits
+    icon: mdi:content-save
+    mode: single
+    sequence:
+      # 0xA00C max, 0xA00D min in one write (kept at least 10% apart, or refused)
+      - action: modbus.write_register
+        data:
+          hub: sofarrtu2tcp
+          slave: 1
+          address: 40972
+          value: "{{ [states('input_number.sofar_max_charge') | int(100), states('input_number.sofar_min_charge') | int(20)] }}"
+      - action: homeassistant.update_entity
+        target: {entity_id: [sensor.sofar_max_charge, sensor.sofar_min_charge]}
+  # Periods: load the chosen one into the helpers, edit, save (five registers in one write).
+  sofar_period_load:
+    alias: Sofar load period
+    icon: mdi:download
+    mode: single
+    sequence:
+      - variables:
+          kind: "{{ 'charge' if states('input_select.sofar_period').startswith('Charge') else 'discharge' }}"
+          n: "{{ states('input_select.sofar_period').split(' ')[1] | int(1) }}"
+          v: "{{ states('sensor.sofar_' ~ kind ~ '_periods').split(',') }}"
+          b: "{{ (n - 1) * 5 }}"
+      - condition: template
+        value_template: "{{ v | count >= 25 }}"
+      - action: "input_boolean.turn_{{ 'on' if v[b] | int == 1 else 'off' }}"
+        target: {entity_id: input_boolean.sofar_period_enabled}
+      - action: input_datetime.set_datetime
+        target: {entity_id: input_datetime.sofar_period_start}
+        data: {time: "{{ '%02d:%02d:00' | format(v[b + 1] | int // 100, v[b + 1] | int % 100) }}"}
+      - action: input_datetime.set_datetime
+        target: {entity_id: input_datetime.sofar_period_end}
+        data: {time: "{{ '%02d:%02d:00' | format(v[b + 2] | int // 100, v[b + 2] | int % 100) }}"}
+      - action: input_number.set_value
+        target: {entity_id: input_number.sofar_period_watts}
+        data: {value: "{{ v[b + 3] | int }}"}
+      - action: input_number.set_value
+        target: {entity_id: input_number.sofar_period_soc}
+        data: {value: "{{ v[b + 4] | int }}"}
+  sofar_period_save:
+    alias: Sofar save period
+    icon: mdi:content-save
+    mode: single
+    sequence:
+      - variables:
+          charge: "{{ states('input_select.sofar_period').startswith('Charge') }}"
+          n: "{{ states('input_select.sofar_period').split(' ')[1] | int(1) }}"
+          s: "{{ states('input_datetime.sofar_period_start')[0:5].replace(':', '') | int }}"
+          e: "{{ states('input_datetime.sofar_period_end')[0:5].replace(':', '') | int }}"
+      - action: modbus.write_register
+        data:
+          hub: sofarrtu2tcp
+          slave: 1
+          address: "{{ (40992 if charge else 41017) + (n - 1) * 5 }}"
+          value: >
+            {{ [1 if is_state('input_boolean.sofar_period_enabled', 'on') else 0, s, e,
+                states('input_number.sofar_period_watts') | int(0), states('input_number.sofar_period_soc') | int(100)] }}
+      - action: homeassistant.update_entity
+        target: {entity_id: [sensor.sofar_charge_periods, sensor.sofar_discharge_periods]}
+
+automation:
+  - alias: Sofar - load a period when it's chosen
+    id: sofarrtu2tcp_period_load
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_select.sofar_period
+    actions:
+      - action: script.sofar_period_load
+  - alias: Sofar - show the limits as set on the box
+    id: sofarrtu2tcp_limits_sync
+    mode: restart
+    triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: state
+        entity_id: [sensor.sofar_max_charge, sensor.sofar_min_charge]
+    actions:
+      - delay: 5
+      - action: input_number.set_value
+        target: {entity_id: input_number.sofar_max_charge}
+        data: {value: "{{ states('sensor.sofar_max_charge') | int(100) }}"}
+      - action: input_number.set_value
+        target: {entity_id: input_number.sofar_min_charge}
+        data: {value: "{{ states('sensor.sofar_min_charge') | int(20) }}"}

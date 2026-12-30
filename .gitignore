@@ -13,3 +13,12 @@ include/secrets.h
 
 # Local reference material (third-party images)
 prospective/
+
+# Reference clones of Sofar2mqtt (Colin McGerty's original, Igor Ybema's fork) - not ours, not committed
+.Sofar2mqttColin/
+.Sofar2mqttYgor/
+
+# Third-party reference material (Sofar documents, other projects' code): kept locally, not committed.
+# Our own index of it, referencematerial/README.md, stays.
+referencematerial/*
+!referencematerial/README.md

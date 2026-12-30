@@ -29,6 +29,8 @@ inverter's settings.
 #include "ModbusTcp.h"
 #include "Net.h"
 #include "Settings.h"
+#include "Sofar.h"
+#include "TimeZones.h"
 #include "Timing.h"
 
 namespace
@@ -457,7 +459,7 @@ namespace
 		}
 
 		snprintf(right, sizeof(right), "%u%%", s.socPercent);
-		drawRow(0, inverter::runStateName(s.runState), right);
+		drawRow(0, inverter::stateText(s), right);
 
 		const int16_t barWidth = static_cast<int16_t>(((display::WIDTH - 4) * static_cast<int32_t>(s.socPercent > 100 ? 100 : s.socPercent)) / 100);
 		g().drawRect(0, ROW_Y[1], display::WIDTH, 7, SH110X_WHITE);
@@ -551,7 +553,7 @@ namespace
 			snprintf(right, sizeof(right), "searching");
 		}
 		drawRow(2, "RS485", right);
-		drawRow(3, "Relay", !settings::get().relayFitted ? "not fitted" : ctrelay::on() ? "High: " CT_RELAY_HIGH_TEXT : "Low: " CT_RELAY_LOW_TEXT);
+		drawRow(3, "Inverter", inverter::modelName(settings::get().model));
 		const bus::Stats& st = bus::stats();
 		const uint32_t reads = st.transactions + st.cacheHits;
 		snprintf(right, sizeof(right), "%lu%% hit", static_cast<unsigned long>(reads ? (st.cacheHits * 100ULL) / reads : 0));
@@ -584,35 +586,112 @@ namespace
 		openEditor();
 	}
 
+	// The CT relay (CtRelay.h): a custom extra on one box, tucked away here; also on the web API and
+	// Modbus 0xA00A.  Fitted, the pin's state (high = CT cut), and whether high also means standby.
+	const char* const FITTED[] = { "No", "Yes" };
+	// Off = GPIO4 low, relay released (normal); On = high, relay clicked (CT cut, + standby if linked).
+	const char* const RELAY_STATE[] = { "Off: " CT_RELAY_LOW_TEXT, "On: " CT_RELAY_HIGH_TEXT };
+	const char* const RELAY_LINK[] = { "nothing", "standby" };
+
 	void relayValue(uint8_t, char* out, size_t size)
 	{
-		if (!settings::get().relayFitted) snprintf(out, size, "not fitted");
-		else snprintf(out, size, "%s", ctrelay::on() ? "High: " CT_RELAY_HIGH_TEXT : "Low: " CT_RELAY_LOW_TEXT);
+		const Settings& s = settings::get();
+		if (!s.relayFitted) snprintf(out, size, "not fitted");
+		else if (!ctrelay::on()) snprintf(out, size, "Off (normal)");
+		else snprintf(out, size, "%s", s.relayStandby ? "On (standby)" : "On");
 	}
-
-	const char* const RELAY_PIN[] = { "Low: " CT_RELAY_LOW_TEXT, "High: " CT_RELAY_HIGH_TEXT };
-	const char* const RELAY_LINK[] = { "nothing", "standby" };
 
 	void relayEdited()
 	{
-		settings::get().ctRelay = editor.fields[0].value != 0;
-		settings::get().relayStandby = editor.fields[1].value != 0;
-		settings::save();
+		Settings& s = settings::get();
+		s.relayFitted = editor.fields[0].value != 0;
+		s.ctRelay = s.relayFitted && editor.fields[1].value != 0;
+		s.relayStandby = editor.fields[2].value != 0;
+		settings::save();		// Not fitted: the relay is set low
 		ctrelay::apply();
 		pop();
 	}
 
-	// The old sketch: relay high = CT cut (+ battery standby), low = back to normal.
+	// The old sketch: relay on (high) = CT cut (+ battery standby), off (low) = back to normal.
 	void openRelay(uint8_t)
 	{
-		if (!settings::get().relayFitted)
-		{
-			showResult("Relay", "Not fitted on this", "box (SofarRTU2TCP >", "Relay fitted)");
-			return;
-		}
+		const Settings& s = settings::get();
 		newEditor("CT relay", relayEdited);
-		addField("Pin", FieldKind::choice, settings::get().ctRelay ? 1 : 0, 0, 1, 1, true, ':', RELAY_PIN);
-		addField("High also", FieldKind::choice, settings::get().relayStandby ? 1 : 0, 0, 1, 1, true, ':', RELAY_LINK);
+		addField("Fitted", FieldKind::choice, s.relayFitted ? 1 : 0, 0, 1, 1, true, ':', FITTED);
+		addField("Relay", FieldKind::choice, s.ctRelay ? 1 : 0, 0, 1, 1, true, ':', RELAY_STATE);
+		addField("On also", FieldKind::choice, s.relayStandby ? 1 : 0, 0, 1, 1, true, ':', RELAY_LINK);
+		editor.footer = "On = GPIO4 high";
+		openEditor();
+	}
+
+	// Which Sofar: how the box reads it and whether it can control the battery (Inverter.h).
+	const char* const MODEL_NAMES[] = { "ME3000SP", "HYD-ES", "HYD EP/KTL" };
+	static_assert(sizeof(MODEL_NAMES) / sizeof(MODEL_NAMES[0]) == sofar::MODEL_COUNT, "one name per model");
+
+	void modelValue(uint8_t, char* out, size_t size)
+	{
+		snprintf(out, size, "%s", MODEL_NAMES[settings::get().model < sofar::MODEL_COUNT ? settings::get().model : 0]);
+	}
+
+	void modelEdited()
+	{
+		const uint8_t m = static_cast<uint8_t>(editor.fields[0].value);
+		const bool changed = m != settings::get().model;
+		settings::get().model = m;
+		settings::save();
+		if (changed) LOGF("Inverter model set to %s from the panel", MODEL_NAMES[m]);
+		pop();
+		if (changed && m != sofar::MODEL_ME3000SP)
+		{
+			showResult("Inverter", m == sofar::MODEL_HYD_G3 ? "Readings only: no" : "Untested here -", m == sofar::MODEL_HYD_G3 ? "battery control yet" : "check the readings",
+					   "Please report back");
+		}
+	}
+
+	void openModel(uint8_t)
+	{
+		newEditor("Inverter", modelEdited);
+		addField("Model", FieldKind::choice, settings::get().model, 0, sofar::MODEL_COUNT - 1, 1, true, ':', MODEL_NAMES);
+		editor.footer = "ME3000SP is tested";
+		openEditor();
+	}
+
+	// Time zone for the battery schedule: the whole list as one choice field; the menu shows just the
+	// place ("London").  UTC never shifts; elsewhere the periods follow the local clock.
+	const char* zoneNames[96];
+
+	void zoneValue(uint8_t, char* out, size_t size)
+	{
+		const char* zone = settings::get().timeZone;
+		const char* slash = strrchr(zone, '/');
+		snprintf(out, size, "%s", slash ? slash + 1 : zone);
+	}
+
+	void zoneEdited()
+	{
+		Settings& s = settings::get();
+		const char* chosen = zoneNames[editor.fields[0].value];
+		const bool changed = strcmp(chosen, s.timeZone) != 0;
+		strlcpy(s.timeZone, chosen, sizeof(s.timeZone));
+		settings::save();
+		configTzTime(timezones::posixFor(s.timeZone), CLOCK_NTP_SERVER_1, CLOCK_NTP_SERVER_2);
+		control::scheduleChanged();
+		if (changed) LOGF("Time zone set to %s from the panel", s.timeZone);
+		pop();
+		if (changed && strcmp(s.timeZone, "UTC") != 0)
+		{
+			showResult("Time zone", "Periods follow local", "time: move them when", "the clocks change");
+		}
+	}
+
+	void openZone(uint8_t)
+	{
+		const size_t count = std::min(timezones::count(), sizeof(zoneNames) / sizeof(zoneNames[0]));
+		for (size_t i = 0; i < count; i++) zoneNames[i] = timezones::name(i);
+		const int current = timezones::find(settings::get().timeZone);
+		newEditor("Time zone", zoneEdited);
+		addField("", FieldKind::choice, current < 0 ? 0 : current, 0, static_cast<int32_t>(count) - 1, 1, true, ':', zoneNames);
+		editor.footer = "UTC: never shifts";
 		openEditor();
 	}
 
@@ -631,7 +710,9 @@ namespace
 	// ==========================================================================================
 	// Battery: control on/off, manual override, the four periods (Control.h, Settings.h)
 	// ==========================================================================================
-	const char* const OVERRIDE_CHOICES[] = { "Schedule", "Auto", "Charge", "Discharge", "Standby", "Batt. save" };	// control::Action order
+	// Override: tell the battery what to do now, whatever the schedule says, until set back to "Off"
+	// (which returns to the schedule).  Not kept over a restart.
+	const char* const OVERRIDE_CHOICES[] = { "Off (schedule)", "Auto", "Charge", "Discharge", "Standby", "Batt. save" };	// control::Action order
 
 	void controlValue(uint8_t, char* out, size_t size)
 	{
@@ -677,12 +758,8 @@ namespace
 
 	void nowValue(uint8_t, char* out, size_t size)
 	{
-		if (control::enabled() && control::overrideAction() != control::Action::none)
-		{
-			snprintf(out, size, "manual");
-			return;
-		}
-		control::describe(out, size);
+		const control::Action a = control::overrideAction();
+		snprintf(out, size, "%s", !control::enabled() || a == control::Action::none ? "off" : OVERRIDE_CHOICES[static_cast<uint8_t>(a)]);
 	}
 
 	void nowEdited()
@@ -699,9 +776,9 @@ namespace
 			showResult("Battery", "Turn Control on first", "(Menu > Battery >", "Control)");
 			return;
 		}
-		newEditor("Battery now", nowEdited);
+		newEditor("Override", nowEdited);
 		addField("Do", FieldKind::choice, static_cast<int32_t>(control::overrideAction()), 0, 5, 1, true, ':', OVERRIDE_CHOICES);
-		addField("Power", FieldKind::watts, control::overrideWatts(), 100, CONTROL_MAX_WATTS, 100);
+		addField("Power", FieldKind::watts, control::overrideWatts(), 100, settings::maxWatts(), 100);
 		editor.footer = "SET go  BACK cancel";
 		openEditor();
 	}
@@ -751,7 +828,7 @@ namespace
 		newEditor(title, periodEdited);
 		addField("Use", FieldKind::choice, p.enabled ? 1 : 0, 0, 1, 1, true, ':', ON_OFF);
 		addPeriod("Time", p.start / 60, p.start % 60, p.end / 60, p.end % 60);
-		addField("Power", FieldKind::watts, p.watts, 100, CONTROL_MAX_WATTS, 100);
+		addField("Power", FieldKind::watts, p.watts, 100, settings::maxWatts(), 100);
 		addField(charge ? "Charge to" : "Down to", FieldKind::percent, p.soc, charge ? 10 : 0, 100, 1);
 		openEditor();
 	}
@@ -806,10 +883,9 @@ namespace
 	}
 
 	// ==========================================================================================
-	// TCP writes: pass Modbus TCP writes on to the inverter (0x1200-0x1215 only), and relay fitted
+	// TCP writes: pass Modbus TCP writes on to the inverter (0x1200-0x1215 only)
 	// ==========================================================================================
 	const char* const WRITES[] = { "Read-only", "Allowed" };
-	const char* const FITTED[] = { "No", "Yes" };
 
 	void writesValue(uint8_t, char* out, size_t size)
 	{
@@ -828,27 +904,6 @@ namespace
 	{
 		newEditor("TCP writes", writesEdited);
 		addField("Writes", FieldKind::choice, settings::get().modbusTcpWrites, 0, 1, 1, true, ':', WRITES);
-		openEditor();
-	}
-
-	void fittedValue(uint8_t, char* out, size_t size)
-	{
-		snprintf(out, size, "%s", FITTED[settings::get().relayFitted ? 1 : 0]);
-	}
-
-	void fittedEdited()
-	{
-		settings::get().relayFitted = editor.fields[0].value != 0;
-		settings::save();		// Not fitted: the relay is set low
-		ctrelay::apply();
-		pop();
-	}
-
-	void openFitted(uint8_t)
-	{
-		newEditor("Relay fitted", fittedEdited);
-		addField("Relay", FieldKind::choice, settings::get().relayFitted, 0, 1, 1, true, ':', FITTED);
-		editor.footer = "Yes: relay on GPIO4";
 		openEditor();
 	}
 
@@ -1179,7 +1234,9 @@ namespace
 
 	const Item DEVICE_ITEMS[] = {
 		{ "Name", openDeviceName, 0, nameValue },
-		{ "Relay fitted", openFitted, 0, fittedValue },
+		{ "Inverter", openModel, 0, modelValue },
+		{ "Time zone", openZone, 0, zoneValue },
+		{ "CT relay", openRelay, 0, relayValue },
 		{ "TCP writes", openWrites, 0, writesValue },
 		{ "Screen off", openScreen, 0, screenValue },
 		{ "Restart device", openRestart, 0, nullptr },
@@ -1188,11 +1245,10 @@ namespace
 
 	const Item BATTERY_ITEMS[] = {
 		{ "Control", openControl, 0, controlValue },
-		{ "Now", openNow, 0, nowValue },
+		{ "Override", openNow, 0, nowValue },
 		{ "Charge times", openSub, SUB_CHARGE, periodsValue },
 		{ "Discharge times", openSub, SUB_DISCHARGE, periodsValue },
 		{ "Limits", openLimits, 0, limitsValue },
-		{ "Relay", openRelay, 0, relayValue },
 		{ "Status", openBatteryStatus, 0, nullptr },
 	};
 	const Menu BATTERY_MENU = { "Battery", BATTERY_ITEMS, sizeof(BATTERY_ITEMS) / sizeof(BATTERY_ITEMS[0]), nullptr, nullptr };
@@ -1294,10 +1350,12 @@ namespace
 		}
 
 		case Kind::edit:
-			if (e.key == Key::up) adjustFocused(+1, e.heldMs);
-			else if (e.key == Key::down) adjustFocused(-1, e.heldMs);
-			else if (e.key == Key::left) editor.focus = (editor.focus + editor.count - 1) % editor.count;
-			else if (e.key == Key::right) editor.focus = (editor.focus + 1) % editor.count;
+			// UP/DOWN move between the fields (as in a menu), LEFT/RIGHT change the one picked
+			// (hold to go faster).  (2026-12-30: the other way round felt backwards.)
+			if (e.key == Key::up) editor.focus = (editor.focus + editor.count - 1) % editor.count;
+			else if (e.key == Key::down) editor.focus = (editor.focus + 1) % editor.count;
+			else if (e.key == Key::right) adjustFocused(+1, e.heldMs);
+			else if (e.key == Key::left) adjustFocused(-1, e.heldMs);
 			else if (e.repeat) break;
 			else if (e.key == Key::back) pop();
 			else if (isSelect(e.key) && editor.done) editor.done();

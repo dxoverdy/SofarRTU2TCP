@@ -231,7 +231,8 @@ $('up').onclick=async()=>{const f=$('fw').files[0],u=$('ust');if(!f)return;if(!c
 				 "\"rs485Paused\":%s,"
 				 "\"modbusTcp\":\"%s\",\"modbusTcpClients\":%u,\"busTransactions\":%lu,\"busCacheHits\":%lu,\"busFailures\":%lu,"
 				 "\"ctRelay\":%s,"
-				 "\"inverter\":{\"valid\":%s,\"runState\":%u,\"runStateName\":\"%s\",\"fault\":%s,\"socPercent\":%u,"
+				 "\"inverter\":{\"model\":\"%s\",\"valid\":%s,\"runState\":%u,\"runStateName\":\"%s\",\"rawState\":%u,"
+				 "\"stateText\":\"%s\",\"fault\":%s,\"socPercent\":%u,"
 				 "\"batteryWatts\":%ld,\"gridWatts\":%ld,\"loadWatts\":%ld,\"solarWatts\":%ld,\"gridVolts\":%.1f,"
 				 "\"batteryVolts\":%.2f,\"batteryTemp\":%d,\"inverterTemp\":%d,\"countdownSeconds\":%u,"
 				 "\"importTodayKwh\":%.2f,\"exportTodayKwh\":%.2f},"
@@ -246,7 +247,8 @@ $('up').onclick=async()=>{const f=$('fw').files[0],u=$('ust');if(!f)return;if(!c
 				 modbustcp::stateName(), modbustcp::clientCount(), static_cast<unsigned long>(st.transactions),
 				 static_cast<unsigned long>(st.cacheHits), static_cast<unsigned long>(st.failures),
 				 ctrelay::on() ? "true" : "false",
-				 snap.valid ? "true" : "false", snap.runState, inverter::runStateName(snap.runState), snap.fault ? "true" : "false",
+				 inverter::modelName(inverter::currentModel()), snap.valid ? "true" : "false", snap.runState,
+				 inverter::runStateName(snap.runState), snap.rawState, inverter::stateText(snap), snap.fault ? "true" : "false",
 				 snap.socPercent, static_cast<long>(snap.batteryWatts), static_cast<long>(snap.gridWatts),
 				 static_cast<long>(snap.loadWatts), static_cast<long>(snap.solarWatts), snap.gridDeciVolts / 10.0,
 				 snap.batteryCentiVolts / 100.0, snap.batteryTemp, snap.inverterTemp, snap.countdownSeconds,
@@ -263,10 +265,10 @@ $('up').onclick=async()=>{const f=$('fw').files[0],u=$('ust');if(!f)return;if(!c
 	{
 		const Settings& s = settings::get();
 		snprintf(json, size,
-				 "{\"modbusTcpWrites\":%s,\"timeZone\":\"%s\",\"relayFitted\":%s,"
+				 "{\"model\":%u,\"modelName\":\"%s\",\"modbusTcpWrites\":%s,\"timeZone\":\"%s\",\"relayFitted\":%s,"
 				 "\"screenTimeoutSeconds\":%u,\"ctRelay\":%s,\"relayStandby\":%s,\"control\":%s,\"maxSoc\":%u,\"minSoc\":%u,"
 				 "\"floorAction\":\"%s\"}",
-				 s.modbusTcpWrites ? "true" : "false", s.timeZone, s.relayFitted ? "true" : "false", s.screenTimeoutSeconds, s.ctRelay ? "true" : "false",
+				 s.model, inverter::modelName(s.model), s.modbusTcpWrites ? "true" : "false", s.timeZone, s.relayFitted ? "true" : "false", s.screenTimeoutSeconds, s.ctRelay ? "true" : "false",
 				 s.relayStandby ? "true" : "false", s.control ? "true" : "false", s.maxSoc, s.minSoc,
 				 s.floorAction ? "auto" : "standby");
 	}
@@ -297,6 +299,7 @@ $('up').onclick=async()=>{const f=$('fw').files[0],u=$('ust');if(!f)return;if(!c
 		};
 		flag("relayFitted", s.relayFitted);
 		flag("modbusTcpWrites", s.modbusTcpWrites);
+		num("model", s.model);		// 0 ME3000SP, 1 HYD-ES, 2 HYD EP/KTL (validated: anything else is 0)
 		bool zoneChanged = false;
 		if (server.hasArg("timeZone"))
 		{
@@ -368,7 +371,7 @@ $('up').onclick=async()=>{const f=$('fw').files[0],u=$('ust');if(!f)return;if(!c
 					return;
 				}
 				const long w = server.hasArg("watts") ? server.arg("watts").toInt() : control::overrideWatts();
-				control::setOverride(static_cast<control::Action>(found), static_cast<uint16_t>(w < 0 ? 0 : w > CONTROL_MAX_WATTS ? CONTROL_MAX_WATTS : w));
+				control::setOverride(static_cast<control::Action>(found), static_cast<uint16_t>(w < 0 ? 0 : w > settings::maxWatts() ? settings::maxWatts() : w));
 				LOGF("Web: battery %s", NAMES[found]);
 			}
 		}

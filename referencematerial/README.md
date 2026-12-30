@@ -5,9 +5,10 @@ up to - every register, scale, sign, write and command, with where the sources d
 **[docs/REGISTERS.md](../docs/REGISTERS.md)**.  This page says what each source is and how far to
 trust it.
 
-> **Before this repo goes public:** `raw/` holds copies of other people's work.  Sofar's PDFs are
-> Sofar's; greentangerine's and rjpearce's code have **no licence** (all rights reserved), so they
-> can't be republished.  Replace `raw/` with the links below (or delete those files) first.
+> **`raw/` is kept locally only** (git-ignored since 2026-12-30): it holds copies of other people's
+> work - Sofar's PDFs are Sofar's; greentangerine's and rjpearce's code have **no licence** (all
+> rights reserved) - so it isn't committed.  The links below say where each came from.  (Earlier
+> commits still contain it: rewrite history before this repo goes public.)
 
 ## Sofar's own documents (`raw/pdf/`)
 
@@ -40,6 +41,6 @@ Not downloaded: Sofar's 2023 "SOFAR Modbus User Guide" and V1.17 documents on co
 - Not reachable: [diysolarforum "Write register Sofar 0x42"](https://diysolarforum.com/threads/write-register-sofar-0x42-66.66018/) (blocks automated reading).  Forum threads on [navitron](https://www.navitron.org.uk/forum/index.php?topic=31519.0), [boards.ie](https://www.boards.ie/discussion/2058220335/sofar-me3000sp), [speakev](https://www.speakev.com/threads/anyone-else-using-a-sofar-me3000sp.168508/) and [openenergymonitor](https://community.openenergymonitor.org/t/best-use-of-sofar-me3000sp-battery-inverter/23187) are user experience rather than protocol.
 
 ## His own setup (reference, outside this repo)
-`~/Documents/Arduino/Integrating-Sofar2mqtt-with-Home-Assistant` (Dan's public repo): the Node-RED
-flows that scaled the old sketch's raw values on **his dad's ME3000SP** (battery voltage /100, current
+`~/Documents/Arduino/Integrating-Sofar2mqtt-with-Home-Assistant` (a public repo): the Node-RED
+flows that scaled the old sketch's raw values on **a real ME3000SP** (battery voltage /100, current
 /100, power x10 signed, energy x0.01 kWh), and the Economy 7 flow the box's schedule replaces.

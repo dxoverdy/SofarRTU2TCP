@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 704" width="1100" height="704" role="img" aria-label="Power: a 5V supply into the ESP32's VIN or 5V pin; its regulator's 3.3V feeds the modules; the 5V also feeds the relay; or USB" font-family="Helvetica, Arial, sans-serif">
-<rect width="1100" height="704" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 722" width="1100" height="722" role="img" aria-label="Power: a 5V supply into the ESP32's VIN or 5V pin; its regulator's 3.3V feeds the modules; the 5V also feeds the relay; or USB" font-family="Helvetica, Arial, sans-serif">
+<rect width="1100" height="722" fill="#ffffff"/>
 <text x="20" y="34" font-size="20" fill="#111111" text-anchor="start" font-weight="700">Power: 5V into the ESP32 board</text>
-<text x="20" y="52" font-size="13" fill="#6b6b6b" text-anchor="start" font-weight="400">The board's own regulator makes 3.3V for the ESP32, RS485 module and OLED.  The relay module runs on the 5V.  Use one 5V source at a time.</text>
+<text x="20" y="52" font-size="13" fill="#6b6b6b" text-anchor="start" font-weight="400">The board's own regulator makes 3.3V for the ESP32, RS485 module and OLED.  A relay module, if fitted, runs on the 5V.  Use one 5V source at a time.  Dashed = optional.</text>
 <rect x="20" y="110" width="200" height="110" rx="6" fill="none" stroke="#111" stroke-width="2"/>
 <text x="120.0" y="100" font-size="14" fill="#111111" text-anchor="middle" font-weight="700">5V supply, at least 1A</text>
 <text x="120.0" y="242" font-size="12" fill="#6b6b6b" text-anchor="middle" font-weight="400">a plug-in 5V PSU, or a buck set to 5V</text>
@@ -17,7 +17,7 @@
 <line x1="220" y1="146" x2="430" y2="146" stroke="#b26b00" stroke-width="3"/>
 <line x1="220" y1="194" x2="430" y2="194" stroke="#111111" stroke-width="3"/>
 <line x1="680" y1="226" x2="1060" y2="226" stroke="#e4002b" stroke-width="3"/>
-<text x="900" y="218" font-size="12" fill="#e4002b" text-anchor="middle" font-weight="700">3.3V to the RS485 module and OLED</text>
+<text x="940" y="218" font-size="12" fill="#e4002b" text-anchor="middle" font-weight="700">3.3V to the RS485 module and OLED</text>
 <line x1="680" y1="266" x2="1060" y2="266" stroke="#111111" stroke-width="3"/>
 <text x="900" y="286" font-size="12" fill="#6b6b6b" text-anchor="middle" font-weight="400">GND to every module</text>
 <line x1="740" y1="226" x2="740" y2="242.0" stroke="#e4002b" stroke-width="2"/><line x1="740" y1="250.0" x2="740" y2="266" stroke="#111111" stroke-width="2"/>
@@ -27,11 +27,13 @@
 <line x1="780" y1="226" x2="780" y2="242.0" stroke="#e4002b" stroke-width="2"/><line x1="780" y1="250.0" x2="780" y2="266" stroke="#111111" stroke-width="2"/>
 <line x1="769" y1="242.0" x2="791" y2="242.0" stroke="#111" stroke-width="2.5"/><line x1="769" y1="250.0" x2="791" y2="250.0" stroke="#111" stroke-width="2.5"/>
 <circle cx="780" cy="226" r="4" fill="#e4002b"/><circle cx="780" cy="266" r="4" fill="#111111"/>
-<text x="760" y="312" font-size="11" fill="#6b6b6b" text-anchor="middle" font-weight="400">1000µF 10V + 100nF, close to the ESP32</text>
-<line x1="325" y1="146" x2="325" y2="78" stroke="#b26b00" stroke-width="3"/>
-<line x1="325" y1="78" x2="1060" y2="78" stroke="#b26b00" stroke-width="3"/>
+<rect x="704" y="208" width="100" height="76" rx="6" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="760" y="304" font-size="11" fill="#6b6b6b" text-anchor="middle" font-weight="700">Optional: 1000µF 10V + 100nF</text>
+<text x="760" y="320" font-size="11" fill="#6b6b6b" text-anchor="middle" font-weight="400">only if the board resets as WiFi starts</text>
+<line x1="325" y1="146" x2="325" y2="78" stroke="#b26b00" stroke-width="3" stroke-dasharray="8 5"/>
+<line x1="325" y1="78" x2="1060" y2="78" stroke="#b26b00" stroke-width="3" stroke-dasharray="8 5"/>
 <circle cx="325" cy="146" r="5" fill="#b26b00"/>
-<text x="900" y="70" font-size="12" fill="#b26b00" text-anchor="middle" font-weight="700">5V to the relay module's VCC (if a relay is fitted)</text>
+<text x="900" y="70" font-size="12" fill="#b26b00" text-anchor="middle" font-weight="700">Optional: 5V to a relay module's VCC, only if a relay is fitted</text>
 <line x1="20" y1="350" x2="1080" y2="350" stroke="#d0d4da" stroke-width="1"/>
 <text x="20" y="384" font-size="17" fill="#111111" text-anchor="start" font-weight="700">Alternatives</text>
 <rect x="20" y="430" width="220" height="50" rx="6" fill="none" stroke="#111" stroke-width="2"/>
@@ -44,9 +46,10 @@
 <text x="360" y="446" font-size="12" fill="#6b6b6b" text-anchor="middle" font-weight="400">USB cable</text>
 <text x="540" y="495" font-size="12" fill="#6b6b6b" text-anchor="start" font-weight="400">VIN / 5V pin then gives</text>
 <text x="540" y="511" font-size="12" fill="#6b6b6b" text-anchor="start" font-weight="400">about 4.7V for the relay</text>
-<text x="20" y="580" font-size="13" fill="#333" text-anchor="start" font-weight="400">•  USB: as the old Sofar2mqtt (5V micro-USB). Fine on its own; don't also feed the VIN / 5V pin.</text>
-<text x="20" y="604" font-size="13" fill="#333" text-anchor="start" font-weight="400">•  From a higher DC supply (e.g. 12V): a buck converter set to 5.0V into the VIN / 5V pin, as the 5V supply above. Set the</text>
-<text x="20" y="622" font-size="13" fill="#333" text-anchor="start" font-weight="400">    buck before connecting it.</text>
-<text x="20" y="646" font-size="13" fill="#333" text-anchor="start" font-weight="400">•  Never feed the 3V3 pin and the VIN / 5V pin (or USB) at the same time.</text>
-<text x="20" y="670" font-size="13" fill="#333" text-anchor="start" font-weight="400">•  Draw: about 0.3-0.4W for the ESP32, OLED and RS485 module; a 5V relay coil adds about 0.4W while energised.</text>
+<text x="20" y="580" font-size="13" fill="#333" text-anchor="start" font-weight="400">•  USB: as the old Sofar2mqtt (5V micro-USB). Fine on its own - the lightest build is the ESP32 and the RS485 module on a</text>
+<text x="20" y="598" font-size="13" fill="#333" text-anchor="start" font-weight="400">    USB charger. Don't also feed the VIN / 5V pin.</text>
+<text x="20" y="622" font-size="13" fill="#333" text-anchor="start" font-weight="400">•  From a higher DC supply (e.g. 12V): a buck converter set to 5.0V into the VIN / 5V pin, as the 5V supply above. Set the</text>
+<text x="20" y="640" font-size="13" fill="#333" text-anchor="start" font-weight="400">    buck before connecting it.</text>
+<text x="20" y="664" font-size="13" fill="#333" text-anchor="start" font-weight="400">•  Never feed the 3V3 pin and the VIN / 5V pin (or USB) at the same time.</text>
+<text x="20" y="688" font-size="13" fill="#333" text-anchor="start" font-weight="400">•  Draw: about 0.3-0.4W for the ESP32, OLED and RS485 module; a 5V relay coil adds about 0.4W while energised.</text>
 </svg>

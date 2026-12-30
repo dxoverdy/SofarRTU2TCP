@@ -162,6 +162,7 @@ namespace inverter
 	{
 		snap.valid = true;
 		snap.runState = 4;		// Discharging
+		snap.rawState = 4;
 		snap.socPercent = 64;
 		snap.batteryWatts = -1240;	// Discharging
 		snap.gridWatts = -80;		// Importing a little
@@ -181,6 +182,14 @@ namespace inverter
 		static const char* const NAMES[] = { "Waiting", "Check charge", "Charging", "Check dischg", "Discharging", "EPS", "Fault", "Perm. fault" };
 		return state < 8 ? NAMES[state] : "Unknown";
 	}
+	const char* stateText(const Snapshot& s) { return runStateName(s.rawState); }
+	const char* modelName(uint8_t m)
+	{
+		static const char* const NAMES[] = { "ME3000SP", "HYD-ES", "HYD EP/KTL" };
+		return m < 3 ? NAMES[m] : "?";
+	}
+	uint8_t currentModel() { return 0; }
+	bool passiveSupported() { return true; }
 	void flashLed() {}
 }
 

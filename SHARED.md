@@ -29,7 +29,6 @@ Copied from AlphaRTU2TCP at commit `1266f76` (2026-12-21), plus changes made in 
 | `src/NetLog.cpp/.h` | The log on port 23 (history, then live) |
 | `src/TimeZones.cpp/.h` | Zone names and POSIX rules |
 | `scripts/ota_auth.py` | Passes the OTA password to the uploader |
-| `LICENSE.txt` | GPL-3.0 |
 
 ## Adapted from AlphaRTU2TCP (started as copies, now Sofar's own)
 
@@ -55,3 +54,10 @@ hold-up drawings (power.svg here is 5V; no holdup.svg or w5500.svg).
 `src/Control.cpp/.h` (battery control and the schedule), `src/CtRelay.cpp/.h`, `tools/control-test/`,
 `tools/sofar_dump.py`, `docs/REGISTERS.md`, `docs/CONTROL.md`, `referencematerial/`, `legacy/` (the
 old Sofar2mqtt sketches, credentials redacted).
+
+## Licences differ (2026-12-30)
+SofarRTU2TCP is under the PolyForm Noncommercial 1.0.0 licence (`LICENSE.md`); AlphaRTU2TCP is
+GPL-3.0.  The shared files are the same code under both, so whatever is published in AlphaRTU2TCP
+can still be taken under the GPL from there.  `legacy/` here stays GPL-3.0 (built on Colin
+McGerty's Sofar2mqtt).
+

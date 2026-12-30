@@ -8,7 +8,7 @@ Credentials live in secrets.h (copy secrets.h.example).  GPIOs live in pins.h.
 #include <stdint.h>
 
 // Firmware version, shown on the display and in the boot log.
-#define FW_VERSION "v0.1.0"
+#define FW_VERSION "v1.0.0"
 
 // Default device name: hostname and mDNS name (<name>.local) for OTA and the web panel.  It can be
 // changed on the panel (WiFi -> Name) or the web panel; WiFi -> Clear puts it back to this.
@@ -42,7 +42,7 @@ constexpr uint32_t RS485_MIN_COMMAND_INTERVAL_MS = 0;
 
 // How long to wait for each byte of a reply.
 constexpr uint32_t RS485_BYTE_TIMEOUT_MS = 400;
-// Function 04 (settings, information) on his dad's ME3000SP: replies took 0.2-1.1 s (survey
+// Function 04 (settings, information) on the surveyed ME3000SP: replies took 0.2-1.1 s (survey
 // 2026-12-30), so these reads wait longer.  Only the first 16 registers of a 04 reply are real and
 // a start off a 16-register boundary gets no reply or the wrong block, so the box reads 04 as
 // whole 16-register blocks and cuts out what was asked for (Bus.cpp, docs/ME3000SP-SURVEY.md).
@@ -93,6 +93,9 @@ constexpr uint8_t MODBUS_TCP_MAX_CLIENTS = 4;
 // ---------------------------------------------------------------------------------------------
 // The ME3000SP's limit for charge/discharge commands (Sofar's passive-mode document: 0-3000 W).
 constexpr uint16_t CONTROL_MAX_WATTS = 3000;
+// The hybrids' (HYD 3000-6000 ES): Colin McGerty's Sofar2mqtt used 6000 W for its hybrid build.
+// settings::maxWatts() picks one by the inverter model.
+constexpr uint16_t CONTROL_MAX_WATTS_HYBRID = 6000;
 // Heartbeat (function 0x49) interval.  Sofar: "the slave loses the heartbeat signal for 1 minute
 // and then goes into standby mode ... send a heartbeat every 1 to 10 seconds".
 constexpr uint32_t CONTROL_HEARTBEAT_MS = 10000;
@@ -119,10 +122,12 @@ constexpr int32_t CONTROL_GUARD_WATTS = 100;
 constexpr uint32_t CONTROL_GUARD_DWELL_MS = 60000;
 
 // ---------------------------------------------------------------------------------------------
-// The CT relay (pins.h PIN_CT_RELAY; only with SofarRTU2TCP > Relay fitted = Yes).  Pin high
-// (energised) cuts the inverter's CT - e.g. while its load is fed from another supply - and the box
-// can put the battery in standby at the same time so it doesn't fight that supply.  Pin low: CT
-// connected, normal.  Shown on the panel as "Low: <text>" / "High: <text>" (at most 7 characters).
+// The CT relay (pins.h PIN_CT_RELAY, GPIO4; only with SofarRTU2TCP > CT relay > Fitted = Yes).
+// On = pin high = relay clicked (its LED lit): cuts the inverter's CT - e.g. while its load is fed
+// from another supply - and the box can put the battery in standby at the same time so it doesn't
+// fight that supply.  Off = pin low = relay released: CT connected, normal.  (The old ESP8266
+// sketch used D5, i.e. GPIO14 - the MID key here.)  The panel shows "Off: <text>" / "On: <text>"
+// (at most 7 characters).
 // ---------------------------------------------------------------------------------------------
 #define CT_RELAY_LOW_TEXT "CT on"
 #define CT_RELAY_HIGH_TEXT "CT cut"
@@ -151,8 +156,9 @@ constexpr uint32_t SAFE_MODE_STABLE_SECONDS = 60;
 // ---------------------------------------------------------------------------------------------
 // Time zone for the battery schedule: a name from src/TimeZones.cpp.  UTC by default: Economy 7
 // meters switch on GMT all year (00:30-07:30 GMT is 01:30-08:30 in summer), so the periods are in
-// GMT and never need moving for BST.  For a tariff that follows the clocks (e.g. Octopus Go), set
-// "Europe/London" (web API: POST /api/settings timeZone=Europe/London).  The clock comes from NTP
+// GMT and never need moving for BST.  The zone is a setting (panel SofarRTU2TCP > Time zone, web
+// API POST /api/settings timeZone=Europe/London); in a zone with summer time the periods follow the
+// local clock and moving them when the clocks change is up to the user.  The clock comes from NTP
 // (the ESP32 keeps time between syncs).  Until it has been set once since boot, the schedule
 // can't run and the box asks the inverter for Auto (normal self-use).
 // ---------------------------------------------------------------------------------------------

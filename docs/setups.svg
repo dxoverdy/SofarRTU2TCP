@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1430 1134" width="1430" height="1134" role="img" aria-label="Four ways to build the box: all in one at the inverter, a remote panel on a cable, all in one away on a long RS485 run, and no panel" font-family="Helvetica, Arial, sans-serif">
+<rect width="1430" height="1134" fill="#ffffff"/>
+<text x="20" y="34" font-size="20" fill="#111111" text-anchor="start" font-weight="700">Ways to build it</text>
+<text x="20" y="58" font-size="13" fill="#6b6b6b" text-anchor="start" font-weight="400">Essential: the ESP32 and the RS485 module.  The OLED and keys make the panel; the relay is for a box that switches a CT.  Dashed = optional.</text>
+<rect x="20" y="84" width="680" height="500" rx="12" fill="none" stroke="#d0d4da" stroke-width="1.5"/>
+<text x="38" y="114" font-size="16" fill="#111111" text-anchor="start" font-weight="700">1.  All in one box, at the inverter</text>
+<rect x="50" y="164" width="330" height="250" rx="10" fill="#f6f7f9" stroke="#8a8f98" stroke-width="2"/>
+<text x="60" y="156" font-size="12" fill="#333" text-anchor="start" font-weight="700">One box (panel on the lid)</text>
+<rect x="70" y="184" width="130" height="60" rx="5" fill="#ffffff" stroke="#b0127a" stroke-width="2"/>
+<text x="135.0" y="219.0" font-size="13" fill="#b0127a" text-anchor="middle" font-weight="700">OLED</text>
+<rect x="220" y="184" width="140" height="60" rx="5" fill="#ffffff" stroke="#00806a" stroke-width="2"/>
+<text x="290.0" y="214.0" font-size="13" fill="#00806a" text-anchor="middle" font-weight="700">Keys</text>
+<text x="290.0" y="230.0" font-size="10" fill="#6b6b6b" text-anchor="middle" font-weight="400">5-way + SET, RST</text>
+<rect x="70" y="264" width="130" height="70" rx="5" fill="#ffffff" stroke="#1d3557" stroke-width="2"/>
+<text x="135.0" y="304.0" font-size="13" fill="#1d3557" text-anchor="middle" font-weight="700">ESP32</text>
+<rect x="220" y="264" width="140" height="70" rx="5" fill="#ffffff" stroke="#d14900" stroke-width="2"/>
+<text x="290.0" y="304.0" font-size="13" fill="#d14900" text-anchor="middle" font-weight="700">RS485</text>
+<rect x="220" y="349" width="140" height="50" rx="5" fill="#ffffff" stroke="#6a3fb5" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="290.0" y="379.0" font-size="13" fill="#6a3fb5" text-anchor="middle" font-weight="700">Relay</text>
+<path d="M129.4 358.4 A8 8 0 0 1 140.6 358.4" fill="none" stroke="#1f6feb" stroke-width="2"/>
+<path d="M124.5 353.5 A15 15 0 0 1 145.5 353.5" fill="none" stroke="#1f6feb" stroke-width="2"/>
+<path d="M119.6 348.6 A22 22 0 0 1 150.4 348.6" fill="none" stroke="#1f6feb" stroke-width="2"/>
+<circle cx="135" cy="364" r="3" fill="#1f6feb"/>
+<text x="163" y="358" font-size="11" fill="#1f6feb" text-anchor="start" font-weight="700">WiFi</text>
+<rect x="540" y="204" width="120" height="150" rx="6" fill="#e9ebee" stroke="#555" stroke-width="2"/>
+<text x="600" y="234" font-size="14" fill="#333" text-anchor="middle" font-weight="700">Sofar</text>
+<text x="600" y="252" font-size="13" fill="#333" text-anchor="middle" font-weight="400">inverter</text>
+<rect x="570" y="314" width="60" height="22" rx="3" fill="#ffffff" stroke="#d14900" stroke-width="2"/>
+<text x="600" y="330" font-size="12" fill="#d14900" text-anchor="middle" font-weight="700">485s</text>
+<path d="M360 296H450.0V322H540" fill="none" stroke="#d14900" stroke-width="2.5"/>
+<path d="M360 302H450.0V328H540" fill="none" stroke="#d14900" stroke-width="2.5"/>
+<text x="458.0" y="289" font-size="11" fill="#d14900" text-anchor="middle" font-weight="700">short twisted pair</text>
+<text x="44" y="456" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  The simplest: everything in one enclosure fixed beside (or on) the inverter, the panel on</text>
+<text x="44" y="472" font-size="12" fill="#333" text-anchor="start" font-weight="400">    its lid.</text>
+<text x="44" y="492" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Short RS485 run; the relay sits next to the CT wiring it switches.</text>
+<text x="44" y="512" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Power: a USB charger, or 5V into VIN / 5V (power.svg).</text>
+<rect x="730" y="84" width="680" height="500" rx="12" fill="none" stroke="#d0d4da" stroke-width="1.5"/>
+<text x="748" y="114" font-size="16" fill="#111111" text-anchor="start" font-weight="700">2.  Box at the inverter, panel on a cable</text>
+<rect x="760" y="164" width="180" height="250" rx="10" fill="#f6f7f9" stroke="#8a8f98" stroke-width="2"/>
+<text x="770" y="156" font-size="12" fill="#333" text-anchor="start" font-weight="700">Panel plate, ~10 x 5 cm</text>
+<rect x="780" y="184" width="140" height="70" rx="5" fill="#ffffff" stroke="#b0127a" stroke-width="2"/>
+<text x="850.0" y="224.0" font-size="13" fill="#b0127a" text-anchor="middle" font-weight="700">OLED</text>
+<rect x="780" y="274" width="140" height="70" rx="5" fill="#ffffff" stroke="#00806a" stroke-width="2"/>
+<text x="850.0" y="309.0" font-size="13" fill="#00806a" text-anchor="middle" font-weight="700">Keys</text>
+<text x="850.0" y="325.0" font-size="10" fill="#6b6b6b" text-anchor="middle" font-weight="400">5-way + SET, RST</text>
+<rect x="1060" y="164" width="170" height="250" rx="10" fill="#f6f7f9" stroke="#8a8f98" stroke-width="2"/>
+<text x="1070" y="156" font-size="12" fill="#333" text-anchor="start" font-weight="700">Box at the inverter</text>
+<rect x="1075" y="184" width="140" height="60" rx="5" fill="#ffffff" stroke="#1d3557" stroke-width="2"/>
+<text x="1145.0" y="219.0" font-size="13" fill="#1d3557" text-anchor="middle" font-weight="700">ESP32</text>
+<rect x="1075" y="259" width="140" height="60" rx="5" fill="#ffffff" stroke="#d14900" stroke-width="2"/>
+<text x="1145.0" y="294.0" font-size="13" fill="#d14900" text-anchor="middle" font-weight="700">RS485</text>
+<rect x="1075" y="334" width="140" height="50" rx="5" fill="#ffffff" stroke="#6a3fb5" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="1145.0" y="364.0" font-size="13" fill="#6a3fb5" text-anchor="middle" font-weight="700">Relay</text>
+<path d="M1144.4 438.4 A8 8 0 0 1 1155.6 438.4" fill="none" stroke="#1f6feb" stroke-width="2"/>
+<path d="M1139.5 433.5 A15 15 0 0 1 1160.5 433.5" fill="none" stroke="#1f6feb" stroke-width="2"/>
+<path d="M1134.6 428.6 A22 22 0 0 1 1165.4 428.6" fill="none" stroke="#1f6feb" stroke-width="2"/>
+<circle cx="1150" cy="444" r="3" fill="#1f6feb"/>
+<text x="1178" y="438" font-size="11" fill="#1f6feb" text-anchor="start" font-weight="700">WiFi</text>
+<path d="M210 0" />
+<line x1="940" y1="234" x2="1060" y2="234" stroke="#e4002b" stroke-width="2"/>
+<line x1="940" y1="240" x2="1060" y2="240" stroke="#111111" stroke-width="2"/>
+<line x1="940" y1="246" x2="1060" y2="246" stroke="#b0127a" stroke-width="2"/>
+<line x1="940" y1="252" x2="1060" y2="252" stroke="#b0127a" stroke-width="2"/>
+<line x1="940" y1="258" x2="1060" y2="258" stroke="#00806a" stroke-width="2"/>
+<line x1="940" y1="264" x2="1060" y2="264" stroke="#00806a" stroke-width="2"/>
+<line x1="940" y1="270" x2="1060" y2="270" stroke="#00806a" stroke-width="2"/>
+<line x1="940" y1="276" x2="1060" y2="276" stroke="#00806a" stroke-width="2"/>
+<line x1="940" y1="282" x2="1060" y2="282" stroke="#00806a" stroke-width="2"/>
+<line x1="940" y1="288" x2="1060" y2="288" stroke="#00806a" stroke-width="2"/>
+<line x1="940" y1="294" x2="1060" y2="294" stroke="#00806a" stroke-width="2"/>
+<text x="1000" y="222" font-size="11" fill="#333" text-anchor="middle" font-weight="700">~1.5 m, 11 wires</text>
+<text x="1000" y="316" font-size="10" fill="#6b6b6b" text-anchor="middle" font-weight="400">3V3, GND,</text>
+<text x="1000" y="329" font-size="10" fill="#6b6b6b" text-anchor="middle" font-weight="400">SDA, SCL,</text>
+<text x="1000" y="342" font-size="10" fill="#6b6b6b" text-anchor="middle" font-weight="400">UP DWN LFT</text>
+<text x="1000" y="355" font-size="10" fill="#6b6b6b" text-anchor="middle" font-weight="400">RHT MID SET RST</text>
+<rect x="1275" y="204" width="120" height="150" rx="6" fill="#e9ebee" stroke="#555" stroke-width="2"/>
+<text x="1335" y="234" font-size="14" fill="#333" text-anchor="middle" font-weight="700">Sofar</text>
+<text x="1335" y="252" font-size="13" fill="#333" text-anchor="middle" font-weight="400">inverter</text>
+<rect x="1305" y="314" width="60" height="22" rx="3" fill="#ffffff" stroke="#d14900" stroke-width="2"/>
+<text x="1335" y="330" font-size="12" fill="#d14900" text-anchor="middle" font-weight="700">485s</text>
+<path d="M1230 286H1252.5V322H1275" fill="none" stroke="#d14900" stroke-width="2.5"/>
+<path d="M1230 292H1252.5V328H1275" fill="none" stroke="#d14900" stroke-width="2.5"/>
+<text x="1260.5" y="279" font-size="11" fill="#d14900" text-anchor="middle" font-weight="700"></text>
+<text x="754" y="456" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  A small plate with the screen and keys as a nearby remote; the ESP32, RS485 and relay stay</text>
+<text x="754" y="472" font-size="12" fill="#333" text-anchor="start" font-weight="400">    by the inverter.</text>
+<text x="754" y="492" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  11 wires: 3.3V, GND, the OLED's SDA and SCL, and the seven keys (plain switches to GND).</text>
+<text x="754" y="512" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  I2C is meant for short runs: 1.5 m of multicore or ribbon usually works. Keep it away from</text>
+<text x="754" y="528" font-size="12" fill="#333" text-anchor="start" font-weight="400">    mains cables; if the screen glitches, shorten it (or slow the OLED's clock - a one-line</text>
+<text x="754" y="544" font-size="12" fill="#333" text-anchor="start" font-weight="400">    change).</text>
+<text x="754" y="564" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  The keys don't mind the length.</text>
+<rect x="20" y="614" width="680" height="500" rx="12" fill="none" stroke="#d0d4da" stroke-width="1.5"/>
+<text x="38" y="644" font-size="16" fill="#111111" text-anchor="start" font-weight="700">3.  All in one box, away from the inverter</text>
+<rect x="50" y="694" width="330" height="190" rx="10" fill="#f6f7f9" stroke="#8a8f98" stroke-width="2"/>
+<text x="60" y="686" font-size="12" fill="#333" text-anchor="start" font-weight="700">One box, e.g. indoors</text>
+<rect x="70" y="714" width="130" height="60" rx="5" fill="#ffffff" stroke="#b0127a" stroke-width="2"/>
+<text x="135.0" y="749.0" font-size="13" fill="#b0127a" text-anchor="middle" font-weight="700">OLED</text>
+<rect x="220" y="714" width="140" height="60" rx="5" fill="#ffffff" stroke="#00806a" stroke-width="2"/>
+<text x="290.0" y="744.0" font-size="13" fill="#00806a" text-anchor="middle" font-weight="700">Keys</text>
+<text x="290.0" y="760.0" font-size="10" fill="#6b6b6b" text-anchor="middle" font-weight="400">5-way + SET, RST</text>
+<rect x="70" y="794" width="130" height="70" rx="5" fill="#ffffff" stroke="#1d3557" stroke-width="2"/>
+<text x="135.0" y="834.0" font-size="13" fill="#1d3557" text-anchor="middle" font-weight="700">ESP32</text>
+<rect x="220" y="794" width="140" height="70" rx="5" fill="#ffffff" stroke="#d14900" stroke-width="2"/>
+<text x="290.0" y="834.0" font-size="13" fill="#d14900" text-anchor="middle" font-weight="700">RS485</text>
+<path d="M129.4 908.4 A8 8 0 0 1 140.6 908.4" fill="none" stroke="#1f6feb" stroke-width="2"/>
+<path d="M124.5 903.5 A15 15 0 0 1 145.5 903.5" fill="none" stroke="#1f6feb" stroke-width="2"/>
+<path d="M119.6 898.6 A22 22 0 0 1 150.4 898.6" fill="none" stroke="#1f6feb" stroke-width="2"/>
+<circle cx="135" cy="914" r="3" fill="#1f6feb"/>
+<text x="163" y="908" font-size="11" fill="#1f6feb" text-anchor="start" font-weight="700">WiFi</text>
+<rect x="540" y="734" width="120" height="150" rx="6" fill="#e9ebee" stroke="#555" stroke-width="2"/>
+<text x="600" y="764" font-size="14" fill="#333" text-anchor="middle" font-weight="700">Sofar</text>
+<text x="600" y="782" font-size="13" fill="#333" text-anchor="middle" font-weight="400">inverter</text>
+<rect x="570" y="844" width="60" height="22" rx="3" fill="#ffffff" stroke="#d14900" stroke-width="2"/>
+<text x="600" y="860" font-size="12" fill="#d14900" text-anchor="middle" font-weight="700">485s</text>
+<path d="M360 826H450.0V852H540" fill="none" stroke="#d14900" stroke-width="2.5" stroke-dasharray="14 4"/>
+<path d="M360 832H450.0V858H540" fill="none" stroke="#d14900" stroke-width="2.5" stroke-dasharray="14 4"/>
+<text x="458.0" y="819" font-size="11" fill="#d14900" text-anchor="middle" font-weight="700">long twisted pair</text>
+<text x="44" y="986" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  RS485 is built for distance (tens of metres and more), so the whole box can live where you</text>
+<text x="44" y="1002" font-size="12" fill="#333" text-anchor="start" font-weight="400">    want the panel - two wires to the inverter instead of eleven.</text>
+<text x="44" y="1022" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Power from a USB charger where the box is.</text>
+<text x="44" y="1042" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  A relay must sit by the CT wiring, so this suits a box without one.</text>
+<rect x="730" y="614" width="680" height="500" rx="12" fill="none" stroke="#d0d4da" stroke-width="1.5"/>
+<text x="748" y="644" font-size="16" fill="#111111" text-anchor="start" font-weight="700">4.  The lightest: no panel</text>
+<rect x="760" y="694" width="330" height="120" rx="10" fill="#f6f7f9" stroke="#8a8f98" stroke-width="2"/>
+<text x="770" y="686" font-size="12" fill="#333" text-anchor="start" font-weight="700">Two parts</text>
+<rect x="780" y="719" width="130" height="70" rx="5" fill="#ffffff" stroke="#1d3557" stroke-width="2"/>
+<text x="845.0" y="759.0" font-size="13" fill="#1d3557" text-anchor="middle" font-weight="700">ESP32</text>
+<rect x="930" y="719" width="140" height="70" rx="5" fill="#ffffff" stroke="#d14900" stroke-width="2"/>
+<text x="1000.0" y="759.0" font-size="13" fill="#d14900" text-anchor="middle" font-weight="700">RS485</text>
+<path d="M839.4 848.4 A8 8 0 0 1 850.6 848.4" fill="none" stroke="#1f6feb" stroke-width="2"/>
+<path d="M834.5 843.5 A15 15 0 0 1 855.5 843.5" fill="none" stroke="#1f6feb" stroke-width="2"/>
+<path d="M829.6 838.6 A22 22 0 0 1 860.4 838.6" fill="none" stroke="#1f6feb" stroke-width="2"/>
+<circle cx="845" cy="854" r="3" fill="#1f6feb"/>
+<text x="873" y="848" font-size="11" fill="#1f6feb" text-anchor="start" font-weight="700">WiFi</text>
+<rect x="1250" y="704" width="120" height="150" rx="6" fill="#e9ebee" stroke="#555" stroke-width="2"/>
+<text x="1310" y="734" font-size="14" fill="#333" text-anchor="middle" font-weight="700">Sofar</text>
+<text x="1310" y="752" font-size="13" fill="#333" text-anchor="middle" font-weight="400">inverter</text>
+<rect x="1280" y="814" width="60" height="22" rx="3" fill="#ffffff" stroke="#d14900" stroke-width="2"/>
+<text x="1310" y="830" font-size="12" fill="#d14900" text-anchor="middle" font-weight="700">485s</text>
+<path d="M1070 751H1160.0V822H1250" fill="none" stroke="#d14900" stroke-width="2.5"/>
+<path d="M1070 757H1160.0V828H1250" fill="none" stroke="#d14900" stroke-width="2.5"/>
+<text x="1168.0" y="744" font-size="11" fill="#d14900" text-anchor="middle" font-weight="700">twisted pair</text>
+<text x="754" y="986" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Just the ESP32 and the RS485 module on a USB charger.</text>
+<text x="754" y="1006" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Everything the panel does is on the web panel (http://&lt;name&gt;.local/ - the same screen and</text>
+<text x="754" y="1022" font-size="12" fill="#333" text-anchor="start" font-weight="400">    keys), and Home Assistant reads and controls it over Modbus TCP.</text>
+<text x="754" y="1042" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  It joins the WiFi built in from secrets.h; change networks from the web panel.</text>
+</svg>

@@ -45,7 +45,7 @@ namespace control
 	// The numbers are what the Modbus TCP registers use.
 	// batterySave is only ever an override: the box then asks for Auto or Standby (see guard).
 	enum class Action : uint8_t { none = 0, autoMode = 1, charge = 2, discharge = 3, standby = 4, batterySave = 5 };
-	enum class Reason : uint8_t { off = 0, manual, charge, discharge, outside, noClock, noData, relay };	// charge/discharge: Status::period
+	enum class Reason : uint8_t { off = 0, manual, charge, discharge, outside, noClock, noData, relay, unsupported };	// unsupported: on, but the model takes no 0x42	// charge/discharge: Status::period
 	// What the guard on Auto is doing: keeping the battery off the floor (minSoc), under the
 	// ceiling (maxSoc), or never discharging (battery save).
 	enum class Guard : uint8_t { none = 0, floor, ceiling, batterySave };

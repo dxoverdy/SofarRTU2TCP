@@ -1,4 +1,4 @@
-# Register survey: his dad's Sofar ME3000SP (2026-12-30)
+# Register survey: a Sofar ME3000SP (2026-12-30)
 
 Every register the inverter answers, read through the box (SofarRTU2TCP at 192.168.1.88) with
 **functions 03 and 04 only**: nothing was written.  This is what one real ME3000SP says, compared
@@ -10,7 +10,7 @@ with Sofar's documents ([REGISTERS.md](REGISTERS.md) has the documents' view; so
 - How: `tools/sofar_dump.py`, then smaller read-only probes (the 04 quirks below made the first
   dump's settings unreliable), then a diagnostic build with an RS485 trace and a long timeout.  Raw results are in [survey/](../survey/): the dump (`.txt`, `.csv`),
   the 8-register scan (`-scan8.json`), the final pass (`-final.json`) and the box's log during it.
-  **The raw files hold the inverter's full serial number**; it's masked here.
+  The serial number is shown in full: it's an old unit, long out of warranty.
 - "Indicative" below means: the raw value, Sofar's meaning for it, and the scaled value it gives.
   Where the reading is a live one, it is one moment's value, not a constant.
 
@@ -24,7 +24,7 @@ with Sofar's documents ([REGISTERS.md](REGISTERS.md) has the documents' view; so
 | Readings beyond 0x023F | **Don't exist**: 0x0240 onwards (BMS fault 4-5, comms message, generation time, PV1/PV2) gets **no answer at all**, not an exception. |
 | **The 0x1200 work-mode block** | **Exists, 0x1200-0x120F, read with 03** in reads of up to 16 registers.  A read that reaches 0x1210 or beyond is refused (exception 2): 0x1210-0x1215 (passive heartbeat and commands) can't be read; Sofar marks 0x1211-0x1215 as write-only. |
 | **Work mode** | **0x1200 = 3: Passive mode** is already set (left from Sofar2mqtt days). |
-| Serial number | With **04** at 0x2001-0x2007 (03 refuses 0x2000: exception 2). |
+| Serial number | With **04** at 0x2001-0x2007 (03 refuses 0x2000: exception 2): SE1ES330J98231. |
 | Firmware | Software **V2.41**, hardware V1.00, (DSP?) V2.40 / V2.40.  Later than V1.40, so Auto can take a grid target (REGISTERS.md) - the box still sends 0x5555 (0 W). |
 | Battery depth of discharge | **80%**, so the inverter itself stops discharging at **20%** - above the box's 10% floor (see "What it means"). |
 
@@ -266,7 +266,7 @@ average 253 V).
 | Reg | Sofar's name | Raw | Indicative |
 |---|---|---|---|
 | 0x10B0 | Battery type | 4 | **4 = general** (0 Darfon, 1 Pylon, 2 Soltaro, 3 AlphaESS, 0x100 default) |
-| 0x10B1 | Capacity | 314 | 314 Ah (x ~51 V = about 16 kWh: Dan confirms a 16 kWh battery) |
+| 0x10B1 | Capacity | 314 | 314 Ah (x ~51 V = about 16 kWh: a 16 kWh battery, confirmed) |
 | 0x10B2 | Energy management | 0 | reserved |
 | 0x10B3 | Max charge voltage | 540 | 54.0 V |
 | 0x10B4 | Max charge current | 6500 | 65.00 A (a ceiling, not the actual current) |
@@ -286,7 +286,7 @@ average 253 V).
 | Reg | Sofar's name | Raw (ASCII) | Indicative |
 |---|---|---|---|
 | 0x2000 | Product code | 0 | 0 |
-| 0x2001-0x2007 | Serial number (14 characters) | "SE1ES330……" | S = Sofar, E1 = storage inverter, E = Europe; the rest masked (in the raw files) |
+| 0x2001-0x2007 | Serial number (14 characters) | "SE" "1E" "S3" "30" "J9" "82" "31" | **SE1ES330J98231**: S = Sofar, E1 = storage inverter, E = Europe |
 | 0x2008-0x2009 | Software version | "V2" "41" | **V2.41** |
 | 0x200A-0x200B | Hardware version | "V1" "00" | V1.00 |
 | 0x200C-0x200D | Reserved (2017) / DSP version | "V2" "40" | V2.40 |
@@ -322,7 +322,7 @@ The timed settings (10:55 / 10:30, 3000 W) are unused leftovers: they apply only
 ## What it means for the box
 
 1. **Battery control should work as built.**  The inverter is in Passive mode already, so turning
-   on *Battery > Control* needs nothing done on the inverter's screen.  Still to try, with Dan's
+   on *Battery > Control* needs nothing done on the inverter's screen.  Still to try, with the owner's
    OK (they are writes): the 0x42 reply ("OK" on the Battery page), a short manual Charge and
    Standby, and whether it goes to standby a minute after the box stops.
 2. **The heartbeat question is half answered.**  With nothing sending 0x42 or 0x49 since

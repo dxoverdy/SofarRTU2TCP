@@ -41,7 +41,7 @@
 <path d="M536 728 L486 728" fill="none" stroke="#d14900" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 4"/>
 <path d="M330 1278 L364 1278 A6 6 0 0 1 376 1278 L434 1278 A6 6 0 0 1 446 1278 L470 1278 L470 1212 L536 1212" fill="none" stroke="#b26b00" stroke-width="4" stroke-linejoin="round"/>
 <path d="M330 1314 L364 1314 A6 6 0 0 1 376 1314 L440 1314 L440 992" fill="none" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
-<path d="M470 1278 L470 1312 L844 1312 A6 6 0 0 1 856 1312 L1096 1312 L1096 1056" fill="none" stroke="#b26b00" stroke-width="3" stroke-linejoin="round"/>
+<path d="M470 1278 L470 1312 L844 1312 A6 6 0 0 1 856 1312 L1096 1312 L1096 1056" fill="none" stroke="#b26b00" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 4"/>
 <path d="M330 1036 L370 1036 L370 1342 L850 1342 L850 1080 L824 1080" fill="none" stroke="#00806a" stroke-width="3" stroke-linejoin="round"/>
 <path d="M536 420 L500 420 L500 280 L844 280 A6 6 0 0 1 856 280 L1440 280 L1440 552 L1120 552" fill="none" stroke="#e4002b" stroke-width="4" stroke-linejoin="round"/>
 <path d="M824 420 L850 420 L850 220 L1465 220 L1465 1078 L1102 1078 A6 6 0 0 0 1090 1078 L1060 1078 L1060 1056" fill="none" stroke="#111111" stroke-width="4" stroke-linejoin="round"/>
@@ -304,33 +304,33 @@
 <text x="150" y="1370" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">ESP32's USB socket instead</text>
 <text x="150" y="1384" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">(see power.svg)</text>
 <text x="516" y="1204" font-size="11" fill="#b26b00" text-anchor="end" font-weight="700">5V → 5V</text>
-<text x="560" y="1306" font-size="11" fill="#b26b00" text-anchor="start" font-weight="700">5V from 5V → relay VCC</text>
+<text x="560" y="1306" font-size="11" fill="#b26b00" text-anchor="start" font-weight="700">Optional: 5V from 5V → relay VCC (only with a relay)</text>
 <text x="560" y="1336" font-size="11" fill="#00806a" text-anchor="start" font-weight="700">navigation RST → GPIO15 (Back)</text>
 <line x1="610" y1="220" x2="610" y2="246.0" stroke="#111111" stroke-width="2"/><line x1="610" y1="254.0" x2="610" y2="280" stroke="#e4002b" stroke-width="2"/>
 <path d="M599 242.0 Q610 249.0 621 242.0" fill="none" stroke="#111" stroke-width="2.5"/><line x1="599" y1="254.0" x2="621" y2="254.0" stroke="#111" stroke-width="2.5"/><text x="597" y="265.0" font-size="12" fill="#e4002b" text-anchor="end" font-weight="700">+</text>
 
 <line x1="640" y1="220" x2="640" y2="246.0" stroke="#111111" stroke-width="2"/><line x1="640" y1="254.0" x2="640" y2="280" stroke="#e4002b" stroke-width="2"/>
 <line x1="629" y1="246.0" x2="651" y2="246.0" stroke="#111" stroke-width="2.5"/><line x1="629" y1="254.0" x2="651" y2="254.0" stroke="#111" stroke-width="2.5"/>
-<text x="662" y="246" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">1000µF 10V + 100nF,</text>
-<text x="662" y="260" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">close to the ESP32</text>
-<text x="662" y="274" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">(stripe / - to GND)</text>
+<rect x="590" y="210" width="70" height="80" rx="6" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="668" y="154" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">Optional: 1000µF 10V + 100nF,</text>
+<text x="668" y="168" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">only if the board resets as</text>
+<text x="668" y="182" font-size="11" fill="#6b6b6b" text-anchor="start" font-weight="400">WiFi starts (stripe / - to GND)</text>
 <text x="1110" y="212" font-size="11" fill="#111111" text-anchor="start" font-weight="700">GND rail, from the ESP32's GND pin</text>
 <text x="1110" y="272" font-size="11" fill="#e4002b" text-anchor="start" font-weight="700">3V3 rail, from the ESP32's 3V3 pin</text>
 <rect x="20" y="310" width="450" height="324" rx="8" fill="#f6f7f9" stroke="#d0d4da"/>
 <text x="34" y="334" font-size="14" fill="#111111" text-anchor="start" font-weight="700">Notes</text>
 <text x="34" y="356" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Power: 5V into 5V and GND, or a USB charger in the USB socket</text>
 <text x="34" y="372" font-size="12" fill="#333" text-anchor="start" font-weight="400">    - one, not both. Never feed 3V3.</text>
-<text x="34" y="392" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  A dot joins wires; a hop crosses without joining.</text>
-<text x="34" y="412" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Pins are named as printed on each module; their order on your</text>
-<text x="34" y="428" font-size="12" fill="#333" text-anchor="start" font-weight="400">    module may differ.</text>
+<text x="34" y="392" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Dashed = optional. Essential: ESP32 + RS485 module; the OLED</text>
+<text x="34" y="408" font-size="12" fill="#333" text-anchor="start" font-weight="400">    and keys make the panel.</text>
+<text x="34" y="428" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  A dot joins wires; a hop crosses without joining.</text>
 <text x="34" y="448" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Navigation keys are plain switches to COM, no resistors. Never</text>
 <text x="34" y="464" font-size="12" fill="#333" text-anchor="start" font-weight="400">    wire its RST to the ESP32's EN pin; nothing with a pull-up on</text>
 <text x="34" y="480" font-size="12" fill="#333" text-anchor="start" font-weight="400">    GPIO12.</text>
 <text x="34" y="500" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  RS485 module at 3.3V (MAX3485 or auto-direction). MAX485</text>
 <text x="34" y="516" font-size="12" fill="#333" text-anchor="start" font-weight="400">    boards with DE/RE: DE+RE → GPIO33.</text>
-<text x="34" y="536" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Relay (dashed box) only on a box that switches a CT: a 5V</text>
-<text x="34" y="552" font-size="12" fill="#333" text-anchor="start" font-weight="400">    module with a high-level trigger (set its H/L jumper to H);</text>
-<text x="34" y="568" font-size="12" fill="#333" text-anchor="start" font-weight="400">    GPIO4 high = energised. Then turn on SofarRTU2TCP &gt; Relay</text>
-<text x="34" y="584" font-size="12" fill="#333" text-anchor="start" font-weight="400">    fitted.</text>
-<text x="34" y="604" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  GPIO5, 13, 18, 19, 23: spare (AlphaRTU2TCP's W5500 pins).</text>
+<text x="34" y="536" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  Relay (dashed) only on a box that switches a CT: a 5V module</text>
+<text x="34" y="552" font-size="12" fill="#333" text-anchor="start" font-weight="400">    with a high-level trigger (H/L jumper on H); GPIO4 high = on.</text>
+<text x="34" y="568" font-size="12" fill="#333" text-anchor="start" font-weight="400">    Then SofarRTU2TCP &gt; CT relay &gt; Fitted.</text>
+<text x="34" y="588" font-size="12" fill="#333" text-anchor="start" font-weight="400">•  GPIO5, 13, 18, 19, 23: spare (AlphaRTU2TCP's W5500 pins).</text>
 </svg>

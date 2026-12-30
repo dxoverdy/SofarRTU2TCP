@@ -3,8 +3,12 @@
 The box can run the ME3000SP's battery itself: five charge periods and five discharge periods, each on
 or off, with no Home Assistant or Node-RED needed.  **Times are UTC (GMT all year)** by default, as
 Economy 7 meters are: 00:30-07:30 means 01:30-08:30 on the clock in summer, with no twice-yearly
-shift (the old Node-RED flow had to be moved by hand).  For a tariff that follows the clocks, set the
-time zone to `Europe/London` (`POST /api/settings timeZone=Europe/London`).  The Battery page shows
+shift (the old Node-RED flow had to be moved by hand).  The time zone is a setting
+(*SofarRTU2TCP > Time zone*, or `POST /api/settings timeZone=Europe/London`), kept in flash.  In a
+zone with summer time the periods follow the local clock, and **moving them when the clocks change
+is up to the user**: an Economy 7 window of 00:30-07:30 GMT has to become 01:30-08:30 in late March
+and go back in late October.  A tariff that itself follows the clocks (e.g. Octopus Go) is the one
+case where a local zone saves work.  The Battery page shows
 the schedule's time with its zone ("00:30 UTC").  The inverter's own clock isn't used or touched.  Home Assistant
 can still see and change everything through Modbus TCP.  Code: `src/Control.cpp`; registers and
 commands: [REGISTERS.md](REGISTERS.md).
@@ -29,7 +33,7 @@ ESP8266 dies the inverter should drop to standby the same way.  (Not yet seen on
 ESPHome project says its inverter carried on without heartbeats - the survey will show which.)  The
 box is better in one way: the old schedule lived in Node-RED, so if Home Assistant was down at
 07:25 the inverter stayed in standby or charging all day; the box runs the schedule itself.
-Decision (Dan, 2026-12-21): **no fallback to the inverter's own Time of use mode.**
+Decision (2026-12-21): **no fallback to the inverter's own Time of use mode.**
 
 ## What it does
 
@@ -49,7 +53,7 @@ Every 10 seconds it works out what to ask for:
 
 ### Limits: max and min charge
 The ME3000SP keeps no charge ceiling the box can use (its own depth of discharge is set on its
-screen: **80% on his dad's, so it stops discharging at 20% by itself** - survey 2026-12-30, 0x10B9), so the box keeps two of its own, in flash, set under
+screen: **80% on the surveyed one, so it stops discharging at 20% by itself** - survey 2026-12-30, 0x10B9), so the box keeps two of its own, in flash, set under
 *Battery > Limits* (or Modbus 0xA00C / 0xA00D, or `/api/settings`):
 
 - **Max charge, default 100%**: no charge the box asks for goes above it (a period's own target is
@@ -78,16 +82,19 @@ covering the house (grid near 0) it stayed in Auto and kept discharging; this on
 battery's own power.
 
 ### The CT relay
-The old house sketch's relay, if this box has one (*SofarRTU2TCP > Relay fitted*): pin **high**
-(energised) cuts the inverter's CT - e.g. while the house is fed from another inverter's
-system - and the box puts the battery in **Standby**, so the two inverters don't fight each other.
-Pin **low**: CT connected, battery back to the schedule.  The panel shows *Relay: Low: CT on / High:
-CT cut* (`CT_RELAY_LOW_TEXT` / `CT_RELAY_HIGH_TEXT` in config.h).  *High also: nothing* switches the
-relay without touching the battery (the old `set/relay/...` with `false`).  Without *Relay fitted*
-the pin stays low and every way of switching it is refused.  Switch it from the panel; `POST
+The old house sketch's relay, if this box has one (*SofarRTU2TCP > CT relay > Fitted*), on
+**GPIO4** (the old ESP8266 sketch used D5 = GPIO14, which is the MID key here).  Relay **On** = pin
+high = relay clicked, its LED lit: it cuts the inverter's CT - e.g. while the house is fed from
+another inverter's system - and the box puts the battery in **Standby**, so the two inverters don't
+fight each other.  Relay **Off** = pin low = released: CT connected, battery back to the schedule.
+The menu shows *CT relay: Off (normal)* / *On (standby)*; its editor *Relay: Off: CT on / On: CT
+cut* (`CT_RELAY_LOW_TEXT` / `CT_RELAY_HIGH_TEXT` in config.h).  *On also: nothing* switches the
+relay without touching the battery (the old `set/relay/...` with `false`).  Not fitted, the pin
+stays low and every way of switching it is refused.  The relay module itself is optional (see the
+README's build section).  Switch it from the panel; `POST
 /api/battery relay=1` (or `/api/settings ctRelay=1`); or **Modbus register 0xA00A** - the natural one
 for Home Assistant, which already talks Modbus to the box (a `switch` in the Modbus integration).
-Its state is kept over a restart (the old sketch always started low) - Dan, 2026-12-21: keep it.
+Its state is kept over a restart (the old sketch always started low) - kept on purpose.
 
 ## The panel
 *Menu > Battery*:
@@ -114,15 +121,15 @@ from *TCP writes*, which is about passing writes on to the inverter.
 |---|---|---|
 | 0xA000 | Control on (1) / off (0) | RW |
 | 0xA001 | Manual override: 0 schedule, 1 auto, 2 charge, 3 discharge, 4 standby, 5 battery save | RW |
-| 0xA002 | Override power, W (0-3000) | RW |
+| 0xA002 | Override power, W (0-3000; 6000 on the hybrids) | RW |
 | 0xA003 | Asking the inverter for: 0 nothing, 1 auto, 2 charge, 3 discharge, 4 standby | R |
 | 0xA004 | ...at W | R |
-| 0xA005 | Why: 0 off, 1 manual, 2 a charge period, 3 a discharge period, 4 no period, 5 clock not set, 6 no readings, 7 CT relay on | R |
+| 0xA005 | Why: 0 off, 1 manual, 2 a charge period, 3 a discharge period, 4 no period, 5 clock not set, 6 no readings, 7 CT relay on, 8 on but not for this inverter model (HYD EP/KTL: nothing is sent) | R |
 | 0xA006 | Last 0x42 reply status word (low byte result, high byte flags - REGISTERS.md); 0xFFFF = none | R |
 | 0xA007 | Clock set (1) | R |
 | 0xA008 | Holding at a period's target (1) | R |
 | 0xA009 | The schedule's time (UTC by default), HHMM (e.g. 730 = 07:30) | R |
-| 0xA00A | CT relay: 1 high (CT cut), 0 low (CT on) - exception 2 if not fitted | RW |
+| 0xA00A | CT relay: 1 on (GPIO4 high, CT cut), 0 off (CT on) - exception 2 if not fitted | RW |
 | 0xA00B | Relay high also puts the battery in standby (1) / relay only (0) | RW |
 | 0xA00C | Max charge % (20-100; at least min + 10) | RW |
 | 0xA00D | Min charge % (0-90; at most max - 10) | RW |
@@ -140,7 +147,7 @@ Period *n* of a kind starts at 0xA020 + 5 × (*n* - 1) for charge, 0xA039 + 5 ×
 A Home Assistant "charge now" button is a write of 2 to 0xA001 (and the power to 0xA002); "back to
 normal" is 0 to 0xA001.  Periods written over Modbus are saved to flash only when they change.
 
-## Decided (Dan, 2026-12-21)
+## Decided (2026-12-21)
 - No fallback to the inverter's own Time of use if the box stops (it fails as the old one does).
 - Max charge 100% and min charge 20% by default (10% until the survey found the inverter's 20%), kept by the box and set on it; discharge periods
   hold in standby at the floor by default, with *At min: Auto* as the option.  Discharge isn't used

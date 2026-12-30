@@ -85,6 +85,7 @@ const char* modbusResultShort(ModbusResult r) { return r == ModbusResult::ok ? "
 namespace fake
 {
 	bool passive = true;			// Work mode on its screen
+	bool passiveModel = true;		// The model takes 0x42 (not the HYD EP/KTL)
 	bool online = true;
 	double soc = 40;
 	uint16_t cmd = sofar::CMD_STANDBY;
@@ -170,6 +171,7 @@ namespace inverter
 	}
 	void refreshSoon() {}
 	void flashLed() {}
+	bool passiveSupported() { return fake::passiveModel; }
 }
 
 namespace ctrelay
@@ -695,6 +697,23 @@ int main()
 	run(3600);
 	check(sentCount() == 2 && lastIs("Auto"), "one Auto, then silence");
 	check(fake::heartbeats == beats, "heartbeats stop");
+
+	// ---------------------------------------------------------------------------------------
+	section("A model without 0x42 (HYD EP/KTL): control on sends nothing at all");
+	fake::sent.clear();
+	fake::passiveModel = false;
+	const int beats2 = fake::heartbeats;
+	setLocal(2027, 1, 25, 1, 0);		// Inside Charge 1
+	freshInverter(50);
+	control::setEnabled(true);
+	run(3600);
+	check(sentCount() == 0 && fake::heartbeats == beats2, "no commands, no heartbeats in an hour of a charge window");
+	check(control::readRegister(0xA005) == 8, "0xA005 says 8: not for this model");
+	fake::passiveModel = true;
+	run(30);
+	check(lastIs("Charge"), "back on a model with 0x42: charging in the window");
+	control::setEnabled(false);
+	run(10);
 
 	printf("\n%d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;

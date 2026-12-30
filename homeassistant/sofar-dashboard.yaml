@@ -1,0 +1,450 @@
+# Home Assistant dashboard "Sofar" for a SofarRTU2TCP box (ME3000SP or HYD-ES).
+# Built-in cards only - no HACS or custom cards needed.  Entities come from sofarrtu2tcp.yaml.
+# Add it: Settings > Dashboards > Add dashboard > New dashboard from scratch, open it, ⋮ > Edit >
+# ⋮ > Raw configuration editor, paste this file, Save.
+# Signs as Sofar's: battery + charging / - discharging, grid + exporting / - importing.
+title: Sofar
+views:
+- type: sections
+  title: Now
+  path: now
+  icon: mdi:flash
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Power flow
+      heading_style: title
+      icon: mdi:transit-connection-variant
+    - type: conditional
+      conditions:
+      - condition: numeric_state
+        entity: sensor.sofar_running_state
+        above: 5
+      card:
+        type: markdown
+        title: Inverter fault
+        content: The inverter reports **{{ states('sensor.sofar_state') }}**.  Check its screen.
+    - type: tile
+      entity: sensor.sofar_state
+      name: Inverter
+      icon: mdi:information-outline
+      grid_options:
+        columns: full
+    - type: tile
+      entity: sensor.sofar_battery_status
+      name: Battery control
+      icon: mdi:battery-sync
+      grid_options:
+        columns: full
+    - type: energy-distribution
+      link_dashboard: false
+      grid_options:
+        columns: full
+  - type: grid
+    cards:
+    - type: heading
+      heading: Battery
+      heading_style: title
+      icon: mdi:home-battery
+    - type: gauge
+      entity: sensor.sofar_battery_soc
+      name: Battery
+      min: 0
+      max: 100
+      needle: true
+      severity:
+        red: 0
+        yellow: 25
+        green: 50
+      grid_options:
+        columns: full
+    - type: tile
+      entity: sensor.sofar_battery_power_charging
+      name: Charging
+      icon: mdi:battery-arrow-up
+      color: green
+    - type: tile
+      entity: sensor.sofar_battery_power_discharging
+      name: Discharging
+      icon: mdi:battery-arrow-down
+      color: orange
+    - type: heading
+      heading: Live power
+      heading_style: title
+      icon: mdi:flash
+    - type: tile
+      entity: sensor.sofar_load
+      name: House load
+      icon: mdi:home-lightning-bolt
+      color: blue
+    - type: tile
+      entity: sensor.sofar_solar_power
+      name: Solar
+      icon: mdi:solar-power
+      color: amber
+    - type: tile
+      entity: sensor.sofar_grid_power_importing
+      name: Grid import
+      icon: mdi:transmission-tower-import
+      color: red
+    - type: tile
+      entity: sensor.sofar_grid_power_exporting
+      name: Grid export
+      icon: mdi:transmission-tower-export
+      color: green
+    - type: tile
+      entity: sensor.sofar_inverter_power
+      name: Inverter (+ out)
+      icon: mdi:sine-wave
+      color: purple
+    - type: tile
+      entity: sensor.sofar_battery_power
+      name: Battery (+ in / - out)
+      icon: mdi:battery-sync
+      color: teal
+  - type: grid
+    cards:
+    - type: heading
+      heading: Today
+      heading_style: title
+      icon: mdi:calendar-today
+    - type: tile
+      entity: sensor.sofar_solar_today
+      name: Solar
+      icon: mdi:solar-power
+      color: amber
+    - type: tile
+      entity: sensor.sofar_load_today
+      name: House
+      icon: mdi:home
+      color: blue
+    - type: tile
+      entity: sensor.sofar_import_today
+      name: Grid import
+      icon: mdi:transmission-tower-import
+      color: red
+    - type: tile
+      entity: sensor.sofar_export_today
+      name: Grid export
+      icon: mdi:transmission-tower-export
+      color: green
+    - type: tile
+      entity: sensor.sofar_battery_charged_today
+      name: Charged
+      icon: mdi:battery-arrow-up
+      color: green
+    - type: tile
+      entity: sensor.sofar_battery_discharged_today
+      name: Discharged
+      icon: mdi:battery-arrow-down
+      color: orange
+    - type: history-graph
+      title: Last 6 hours
+      hours_to_show: 6
+      grid_options:
+        columns: full
+      entities:
+      - entity: sensor.sofar_load
+      - entity: sensor.sofar_solar_power
+      - entity: sensor.sofar_grid_power
+      - entity: sensor.sofar_battery_power
+      - entity: sensor.sofar_battery_soc
+
+- type: sections
+  title: Today
+  path: today
+  icon: mdi:chart-line
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Today's power
+      heading_style: title
+      icon: mdi:chart-line
+    - type: history-graph
+      title: Power and battery, last 24 hours
+      hours_to_show: 24
+      grid_options:
+        columns: full
+      entities:
+      - entity: sensor.sofar_solar_power
+      - entity: sensor.sofar_load
+      - entity: sensor.sofar_grid_power_importing
+      - entity: sensor.sofar_grid_power_exporting
+      - entity: sensor.sofar_battery_power_charging
+      - entity: sensor.sofar_battery_power_discharging
+      - entity: sensor.sofar_battery_soc
+    - type: statistics-graph
+      title: Hourly averages, last 7 days
+      days_to_show: 7
+      period: hour
+      chart_type: line
+      stat_types: [mean]
+      grid_options:
+        columns: full
+      entities:
+      - entity: sensor.sofar_solar_power
+      - entity: sensor.sofar_load
+      - entity: sensor.sofar_grid_power
+      - entity: sensor.sofar_battery_power
+  - type: grid
+    cards:
+    - type: heading
+      heading: Energy
+      heading_style: title
+      icon: mdi:lightning-bolt
+    - type: energy-date-selection
+      grid_options:
+        columns: full
+    - type: energy-usage-graph
+      title: Energy use
+      grid_options:
+        columns: full
+    - type: energy-solar-graph
+      title: Solar production
+      grid_options:
+        columns: full
+    - type: energy-distribution
+      title: Energy flow
+      grid_options:
+        columns: full
+    - type: energy-sources-table
+      title: Sources
+      grid_options:
+        columns: full
+
+- type: sections
+  title: Details
+  path: details
+  icon: mdi:format-list-bulleted
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Grid
+      heading_style: title
+      icon: mdi:transmission-tower
+    - type: entities
+      entities:
+      - entity: sensor.sofar_grid_power
+        name: Power (+ export)
+      - entity: sensor.sofar_grid_voltage
+        name: Voltage
+      - entity: sensor.sofar_grid_current
+        name: Current
+      - entity: sensor.sofar_grid_frequency
+        name: Frequency
+      - entity: sensor.sofar_eps_voltage
+        name: EPS voltage
+    - type: heading
+      heading: Solar (AC-coupled, via the CT)
+      heading_style: title
+      icon: mdi:solar-power
+    - type: entities
+      entities:
+      - entity: sensor.sofar_solar_power
+        name: Power
+      - entity: sensor.sofar_solar_today
+        name: Today
+  - type: grid
+    cards:
+    - type: heading
+      heading: Battery
+      heading_style: title
+      icon: mdi:home-battery
+    - type: entities
+      entities:
+      - entity: sensor.sofar_battery_soc
+        name: State of charge
+      - entity: sensor.sofar_battery_power
+        name: Power (+ charging)
+      - entity: sensor.sofar_battery_voltage
+        name: Voltage
+      - entity: sensor.sofar_battery_current
+        name: Current
+      - entity: sensor.sofar_battery_temperature
+        name: Temperature
+      - entity: sensor.sofar_battery_cycles
+        name: Cycles
+      - entity: sensor.sofar_battery_health
+        name: Health
+    - type: heading
+      heading: Inverter
+      heading_style: title
+      icon: mdi:sine-wave
+    - type: entities
+      entities:
+      - entity: sensor.sofar_state
+        name: State
+      - entity: sensor.sofar_inverter_power
+        name: AC power (+ out)
+      - entity: sensor.sofar_inverter_temperature
+        name: Temperature
+      - entity: sensor.sofar_heat_sink_temperature
+        name: Heat sink
+  - type: grid
+    cards:
+    - type: heading
+      heading: Lifetime totals
+      heading_style: title
+      icon: mdi:counter
+    - type: entities
+      entities:
+      - entity: sensor.sofar_solar_total
+        name: Solar
+      - entity: sensor.sofar_load_total
+        name: House
+      - entity: sensor.sofar_import_total
+        name: Imported
+      - entity: sensor.sofar_export_total
+        name: Exported
+      - entity: sensor.sofar_battery_charged_total
+        name: Battery charged
+      - entity: sensor.sofar_battery_discharged_total
+        name: Battery discharged
+
+- type: sections
+  title: Battery
+  path: battery
+  icon: mdi:battery-sync
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: What the box is doing
+      heading_style: title
+      icon: mdi:battery-sync
+    - type: tile
+      entity: sensor.sofar_battery_status
+      name: Asking for
+      grid_options:
+        columns: full
+    - type: tile
+      entity: sensor.sofar_inverter_reply
+      name: Inverter's reply
+      grid_options:
+        columns: full
+    - type: tile
+      entity: sensor.sofar_battery_soc
+      name: Battery
+    - type: tile
+      entity: sensor.sofar_battery_power
+      name: Battery (+ in)
+    - type: tile
+      entity: switch.sofar_battery_control
+      name: Battery control
+      grid_options:
+        columns: full
+    - type: markdown
+      content: >-
+        **Battery control** on: the box runs the schedule (the inverter must be in Passive mode:
+        Settings > 12 > 4).  Off: it sends Auto once, then nothing.  The clock on the box says
+        {{ '%02d:%02d' | format((states('sensor.sofar_schedule_clock') | int(0)) // 100,
+        (states('sensor.sofar_schedule_clock') | int(0)) % 100) }} - period times are in its time zone.
+  - type: grid
+    cards:
+    - type: heading
+      heading: Override the schedule
+      heading_style: title
+      icon: mdi:gesture-tap-button
+    - type: entities
+      entities:
+      - entity: input_select.sofar_override
+        name: Do
+      - entity: input_number.sofar_override_power
+        name: Power (charge / discharge)
+      - entity: sensor.sofar_override
+        name: Override now (0 = schedule)
+    - type: button
+      name: Apply
+      icon: mdi:play-circle-outline
+      tap_action:
+        action: perform-action
+        perform_action: script.sofar_override_apply
+    - type: button
+      name: Back to the schedule
+      icon: mdi:calendar-sync
+      tap_action:
+        action: perform-action
+        perform_action: script.sofar_back_to_schedule
+    - type: markdown
+      content: >-
+        Charge or Discharge at the power above, Standby (the battery idles), Auto (the inverter's
+        own self-use), or Battery save (charge from surplus solar, never discharge).  It stays until
+        **Back to the schedule**, and is forgotten if the box restarts.
+    - type: heading
+      heading: Limits
+      heading_style: title
+      icon: mdi:arrow-collapse-vertical
+    - type: entities
+      entities:
+      - entity: input_number.sofar_max_charge
+        name: Max charge
+      - entity: input_number.sofar_min_charge
+        name: Min charge
+    - type: button
+      name: Save limits
+      icon: mdi:content-save
+      tap_action:
+        action: perform-action
+        perform_action: script.sofar_limits_save
+  - type: grid
+    cards:
+    - type: heading
+      heading: Charge and discharge periods
+      heading_style: title
+      icon: mdi:calendar-clock
+    - type: entities
+      entities:
+      - entity: sensor.sofar_charge_1
+        name: Charge 1
+      - entity: sensor.sofar_charge_2
+        name: Charge 2
+      - entity: sensor.sofar_charge_3
+        name: Charge 3
+      - entity: sensor.sofar_charge_4
+        name: Charge 4
+      - entity: sensor.sofar_charge_5
+        name: Charge 5
+      - entity: sensor.sofar_discharge_1
+        name: Discharge 1
+      - entity: sensor.sofar_discharge_2
+        name: Discharge 2
+      - entity: sensor.sofar_discharge_3
+        name: Discharge 3
+      - entity: sensor.sofar_discharge_4
+        name: Discharge 4
+      - entity: sensor.sofar_discharge_5
+        name: Discharge 5
+    - type: entities
+      title: Change a period
+      entities:
+      - entity: input_select.sofar_period
+        name: Period
+      - entity: input_boolean.sofar_period_enabled
+        name: On
+      - entity: input_datetime.sofar_period_start
+        name: Start
+      - entity: input_datetime.sofar_period_end
+        name: End
+      - entity: input_number.sofar_period_watts
+        name: Power
+      - entity: input_number.sofar_period_soc
+        name: Charge to / down to
+    - type: button
+      name: Save period
+      icon: mdi:content-save
+      tap_action:
+        action: perform-action
+        perform_action: script.sofar_period_save
+    - type: heading
+      heading: CT relay (if fitted)
+      heading_style: subtitle
+    - type: tile
+      entity: switch.sofar_ct_relay
+      name: CT relay

@@ -50,5 +50,5 @@ constexpr int PIN_KEY_BACK = 15;		// Strapping pin: switch to GND only (module's
 constexpr int PIN_STATUS_LED = 2;
 constexpr bool STATUS_LED_ACTIVE_HIGH = true;
 
-// CT relay (the old Sofar2mqtt's): HIGH = energised = CT cut (CtRelay.h).  Only if Relay fitted.
+// CT relay (the old Sofar2mqtt's): HIGH = energised = CT cut (CtRelay.h).  Only if CT relay > Fitted.
 constexpr int PIN_CT_RELAY = 4;

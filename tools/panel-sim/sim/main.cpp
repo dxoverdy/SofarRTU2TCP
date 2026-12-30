@@ -118,18 +118,18 @@ int main(int argc, char** argv)
 	// 2. The menu
 	press(Key::set); snap("SET: the menu", 2000, "menu");
 
-	// 3. Battery: control on, a period, the manual override, limits, the CT relay, status
+	// 3. Battery: control on, a period, the override, limits, status.  In an editor UP/DOWN pick
+	//    the field and LEFT/RIGHT change it.
 	press(Key::set); snap("Battery: control and the schedule", 2500, "battery");
-	press(Key::set); press(Key::up); snap("Control: On", 1200);
+	press(Key::set); press(Key::right); snap("RIGHT changes it: On", 1200);
 	press(Key::set); snap("Reminder: Passive mode first", 2500, "battery-control-on");
 	press(Key::set); tick(1500); snap("Control on", 1500);
 	presses(Key::down, 2); press(Key::set); snap("Charge times: five periods", 2000, "battery-charge-periods");
 	press(Key::set); snap("Charge 1: Economy 7", 2500, "battery-period");
-	press(Key::back); press(Key::back); press(Key::up); press(Key::set); snap("Now: override the schedule", 2200, "battery-now");
+	presses(Key::down, 2); snap("DOWN picks a field", 1200);
+	press(Key::back); press(Key::back); press(Key::up); press(Key::set); snap("Override: whatever the schedule", 2200, "battery-now");
 	press(Key::back);
-	presses(Key::down, 3); press(Key::set); snap("Limits: ceiling, floor, at the floor", 2500, "battery-limits");
-	press(Key::back);
-	press(Key::down); press(Key::set); snap("CT relay: what each pin state means", 2500, "battery-relay");
+	presses(Key::down, 3); press(Key::set); snap("Limits: ceiling, floor, at min", 2500, "battery-limits");
 	press(Key::back);
 	press(Key::down); press(Key::set); tick(1000); snap("Status: asking, why, reply", 2500, "battery-status");
 	press(Key::back); press(Key::back);
@@ -153,7 +153,13 @@ int main(int argc, char** argv)
 	press(Key::back); press(Key::left);
 
 	// 5. The box's own settings, home
-	press(Key::down); press(Key::set); snap("SofarRTU2TCP: name, relay fitted", 2000, "device");
+	press(Key::down); press(Key::set); snap("SofarRTU2TCP: the box's settings", 2000, "device");
+	press(Key::down); press(Key::set); snap("Inverter: which Sofar", 2000, "device-inverter");
+	press(Key::back);
+	press(Key::down); press(Key::set); snap("Time zone: UTC never shifts", 2000, "device-timezone");
+	press(Key::back);
+	press(Key::down); press(Key::set); snap("CT relay: fitted, pin, standby", 2500, "device-relay");
+	press(Key::back);
 	press(Key::left); press(Key::left);
 	press(Key::right); tick(500); snap("Battery page: control on", 2000, "battery-page");
 	press(Key::left); tick(500); snap("Home", 2000);
